@@ -1,0 +1,26 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PaperTrail - Access Restricted</title>
+    <link rel="stylesheet" href="{% static 'css/home/home.css' %}">
+</head>
+<body>
+    {% include 'includes/navbar.html' %}
+
+    <main class="main-content">
+        <div class="card-wide" style="max-width: 520px;">
+            <div style="font-size: 3.5rem; margin-bottom: 1rem;">🔒</div>
+            <h1 style="font-size: 1.8rem; font-weight: 800; color: #dc2626;">Access Restricted (403)</h1>
+            <p class="subtitle" style="margin-top: 0.75rem; font-size: 0.95rem;">
+                Your current role is <strong>{{ current_role|upper }}</strong>. This page is restricted to authorized personnel only.
+            </p>
+            <a href="{% url 'home:home' %}" style="display: inline-block; margin-top: 1.5rem; background: #4f46e5; color: white; padding: 0.7rem 1.5rem; border-radius: 8px; text-decoration: none; font-weight: 700;">
+                ← Return to Dashboard
+            </a>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,77 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PaperTrail - Admin User Management</title>
+    <link rel="stylesheet" href="{% static 'css/home/home.css' %}">
+    <style>
+        .admin-card { max-width: 980px; width: 100%; margin: 2rem auto; background: white; padding: 2.5rem; border-radius: 20px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+        .users-table { width: 100%; border-collapse: collapse; margin-top: 1.5rem; }
+        .users-table th { background: #f1f5f9; padding: 12px; text-align: left; font-size: 0.75rem; color: #475569; text-transform: uppercase; font-weight: 700; }
+        .users-table td { padding: 12px; font-size: 0.85rem; border-bottom: 1px solid #f1f5f9; }
+        select { padding: 0.45rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem; background: white; }
+        .btn-save { background: #4f46e5; color: white; border: none; padding: 0.45rem 0.9rem; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.8rem; }
+        .btn-save:hover { background: #4338ca; }
+        .alert-ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; padding: 0.75rem; border-radius: 8px; font-size: 0.85rem; margin: 1rem 0; }
+    </style>
+</head>
+<body>
+    {% include 'includes/navbar.html' %}
+
+    <main class="main-content">
+        <div class="admin-card">
+            <h2 style="font-size: 1.5rem; font-weight: 800; color: #1e293b;">👥 Administrator: User & Role Management</h2>
+            <p style="font-size: 0.85rem; color: #64748b; margin-top: 4px;">Manage user roles (Student, Personnel, Admin) and assign office jurisdictions</p>
+
+            {% if success %}<div class="alert-ok">{{ success }}</div>{% endif %}
+
+            <table class="users-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Username & Name</th>
+                        <th>Role</th>
+                        <th>Assigned Office (For Personnel)</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                        <tr>
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                <td><strong>#{{ u.id }}</strong></td>
+                                <td>
+                                    <strong style="color: #4f46e5;">{{ u.username }}</strong>
+                                    <div style="font-size: 0.75rem; color: #64748b;">{{ u.first_name }} {{ u.last_name }}</div>
+                                </td>
+                                <td>
+                                    <select name="role">
+                                        <option value="student" {% if u.profile.role == 'student' %}selected{% endif %}>Student</option>
+                                        <option value="personnel" {% if u.profile.role == 'personnel' %}selected{% endif %}>Office Personnel</option>
+                                        <option value="admin" {% if u.profile.role == 'admin' %}selected{% endif %}>Administrator</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <select name="office_id">
+                                        <option value="">-- None (Student/Global) --</option>
+                                        {% for off in offices %}
+                                            <option value="{{ off.id }}" {% if u.profile.office_id == off.id %}selected{% endif %}>{{ off.code }} - {{ off.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td>
+                                    <button type="submit" class="btn-save">Update Role</button>
+                                </td>
+                            </form>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>

@@ -10,4 +10,6 @@ urlpatterns = [
     path("process/<str:tracking_number>/", views.process_document_view, name="process"),
     path("revise/<str:tracking_number>/", views.revise_document_view, name="revise"), 
     path("search/", views.search_documents_view, name="search"),
+    path("join-report/", views.join_report_view, name="join_report"),
+    path("subquery-report/", views.subquery_report_view, name="subquery_report"),
 ]

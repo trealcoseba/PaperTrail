@@ -1,0 +1,85 @@
+<style>
+    .role-badge { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; margin-left: 8px; letter-spacing: 0.5px; }
+    .role-student { background: #3b82f6; color: white; }
+    .role-personnel { background: #f59e0b; color: #1e1b4b; }
+    .role-admin { background: #10b981; color: white; }
+    .notif-pill { background: #ef4444; color: white; font-size: 0.7rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; margin-left: 3px; }
+    .nav-links { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; }
+    .nav-links a { color: #cbd5e1; text-decoration: none; font-size: 0.85rem; font-weight: 500; transition: 0.15s; }
+    .nav-links a:hover, .nav-links a.active { color: white; font-weight: 700; }
+    .btn-reg { background-color: #4f46e5; color: white !important; padding: 0.45rem 0.9rem; border-radius: 8px; }
+    .btn-reg:hover { background-color: #4338ca; }
+
+    /* Working Dark Mode Styles (Zero VS Code CSS Errors) */
+    body.dark-mode { background-color: #0f172a !important; color: #f1f5f9 !important; }
+    body.dark-mode .card, body.dark-mode .card-wide, body.dark-mode .panel, body.dark-mode .form-card,
+    body.dark-mode .tracker-card, body.dark-mode .queue-container, body.dark-mode .process-card,
+    body.dark-mode .revise-card, body.dark-mode .search-container, body.dark-mode .notif-container,
+    body.dark-mode .audit-container, body.dark-mode .report-card, body.dark-mode .admin-card {
+        background-color: #1e293b !important; color: #f1f5f9 !important; border-color: #334155 !important;
+    }
+    body.dark-mode h1, body.dark-mode h2, body.dark-mode h3, body.dark-mode h4,
+    body.dark-mode strong, body.dark-mode label, body.dark-mode .title, body.dark-mode .option-title { color: #f8fafc !important; }
+    body.dark-mode p, body.dark-mode .subtitle, body.dark-mode .option-desc { color: #94a3b8 !important; }
+    body.dark-mode .feature-box, body.dark-mode .doc-item, body.dark-mode .info-box,
+    body.dark-mode .stat-card, body.dark-mode .office-card, body.dark-mode .wf-card,
+    body.dark-mode .setting-option, body.dark-mode .q-box, body.dark-mode .doc-header-panel,
+    body.dark-mode .search-bar, body.dark-mode th {
+        background-color: #0f172a !important; border-color: #334155 !important; color: #e2e8f0 !important;
+    }
+    body.dark-mode input, body.dark-mode select, body.dark-mode textarea {
+        background-color: #0f172a !important; color: #f8fafc !important; border-color: #475569 !important;
+    }
+</style>
+
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="brand">
+            <span>📄</span> PaperTrail
+            {% if user.is_authenticated %}
+                {% if user_role == 'admin' %}
+                    <span class="role-badge role-admin">Admin</span>
+                {% elif user_role == 'personnel' %}
+                    <span class="role-badge role-personnel">Personnel</span>
+                {% else %}
+                    <span class="role-badge role-student">Student</span>
+                {% endif %}
+            {% endif %}
+        </div>
+
+        <div class="nav-links">
+            {% if user.is_authenticated %}
+                <a href="{% url 'home:home' %}">Home</a>
+                <a href="{% url 'documents:create' %}">New Request</a>
+                <a href="{% url 'documents:search' %}">Search</a>
+
+                {% if user_role == 'personnel' or user_role == 'admin' %}
+                    <a href="{% url 'documents:queue' %}">Office Queue</a>
+                {% endif %}
+
+                {% if user_role == 'admin' %}
+                    <a href="{% url 'workflows:builder' %}">Workflows</a>
+                    <a href="{% url 'offices:directory' %}">Offices</a>
+                    <a href="{% url 'audit_logs:list' %}">Audit Trail</a>
+                    <a href="{% url 'profile:user_management' %}">Users</a>
+                {% endif %}
+
+                <a href="{% url 'notifications:list' %}">
+                    Notifications{% if unread_notif_count > 0 %}<span class="notif-pill">{{ unread_notif_count }}</span>{% endif %}
+                </a>
+                <a href="{% url 'profile:profile' %}">Profile</a>
+                <a href="{% url 'user_settings:settings' %}">Settings</a>
+                <a href="{% url 'home:logout' %}" class="btn-logout">Logout</a>
+            {% else %}
+                <a href="{% url 'login:login' %}">Login</a>
+                <a href="{% url 'register:register' %}" class="btn-reg">Register</a>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+{% if user.is_authenticated and dark_mode %}
+<script>
+    document.body.classList.add('dark-mode');
+</script>
+{% endif %}

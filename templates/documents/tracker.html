@@ -33,36 +33,18 @@
     </style>
 </head>
 <body>
-    <nav class="navbar">
-        <div class="nav-container">
-            <div class="brand"><span>📄</span> PaperTrail</div>
-            <div class="nav-links">
-                <a href="{% url 'home:home' %}">Home</a>
-                <a href="{% url 'documents:create' %}">New Request</a>
-                <a href="{% url 'documents:queue' %}">Office Queue</a>
-                <a href="{% url 'workflows:builder' %}">Workflows</a>  
-                <a href="{% url 'offices:directory' %}">Offices</a>
-                <a href="{% url 'documents:search' %}">Search</a>
-                <a href="{% url 'notifications:list' %}">Notifications</a>
-                <a href="{% url 'profile:profile' %}">Profile</a>
-                <a href="{% url 'user_settings:settings' %}">Settings</a>
-                <a href="{% url 'home:logout' %}" class="btn-logout">Logout</a>
-            </div>
-        </div>
-    </nav>
+    {% include 'includes/navbar.html' %}
 
     <main class="main-content">
         <div class="tracker-card">
             
-            <div class="receipt-header">
-                <div>
-                    <span style="font-size: 0.8rem; color: #64748b; font-weight: 600;">DIGITAL RECEIPT & TRACKING</span>
-                    <h2 style="font-size: 1.5rem; font-weight: 800; color: #0f172a; margin-top: 4px;">{{ document.document_title }}</h2>
-                    <p style="font-size: 0.85rem; color: #64748b;">Submitted on {{ document.submitted_at|date:"M d, Y" }}</p>
-                </div>
+            <div style="text-align: right; display: flex; align-items: center; gap: 1rem;">
                 <div>
                     <span class="tracking-badge">{{ document.tracking_number }}</span>
+                    <div style="font-size: 0.7rem; color: #64748b; margin-top: 6px;">Scan for Physical Verification</div>
                 </div>
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=75x75&data={{ document.tracking_number }}" 
+                     alt="QR Receipt" style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 3px; background: white;">
             </div>
 
             <!-- Visual 5-Stage Stepper -->

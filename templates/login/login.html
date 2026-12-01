@@ -8,15 +8,7 @@
     <link rel="stylesheet" href="{% static 'css/login/login.css' %}">
 </head>
 <body>
-    <nav class="navbar">
-        <div class="nav-container">
-            <div class="brand"><span>📄</span> PaperTrail</div>
-            <div class="nav-links">
-                <a href="{% url 'login:login' %}" class="active-link">Login</a>
-                <a href="{% url 'register:register' %}" class="btn-reg">Register</a>
-            </div>
-        </div>
-    </nav>
+    {% include 'includes/navbar.html' %}
 
     <main class="main-content">
         <div class="card">

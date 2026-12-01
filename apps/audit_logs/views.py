@@ -1,8 +1,9 @@
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 from .models import AuditLog
+from papertrail.decorators import role_required
 
-@login_required
+@role_required(['admin'])
 def audit_log_list_view(request):
     action_filter = request.GET.get("action", "").strip()
     logs = AuditLog.objects.select_related("actor").all().order_by("-timestamp")

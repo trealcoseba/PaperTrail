@@ -1,8 +1,9 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from .models import Office
+from papertrail.decorators import role_required
 
-@login_required
+@role_required(['admin'])
 def office_directory_view(request):
     error = None
     success = None

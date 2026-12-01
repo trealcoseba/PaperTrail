@@ -3,6 +3,9 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from django.db.models import Q
+from django.db.models import Q, Subquery
+from django.contrib.auth.models import User
+from papertrail.decorators import role_required
 
 from .models import DocumentRequest, DocumentStageLog
 from apps.workflows.models import WorkflowTemplate, WorkflowTemplateStep
@@ -116,7 +119,7 @@ def tracker_view(request, tracking_number):
     })
 
 
-@login_required
+@role_required(['personnel', 'admin'])
 def office_queue_view(request):
     all_documents = DocumentRequest.objects.all().order_by("-submitted_at")
     pending_docs = all_documents.filter(status__in=["Submitted", "Under Review"])
@@ -131,7 +134,7 @@ def office_queue_view(request):
     })
 
 
-@login_required
+@role_required(['personnel', 'admin'])
 def process_document_view(request, tracking_number):
     doc = get_object_or_404(DocumentRequest, tracking_number=tracking_number)
     steps = doc.template.steps.all().order_by("step_order")
@@ -267,4 +270,47 @@ def search_documents_view(request):
         "query": query,
         "status_filter": status_filter,
         "result_count": results.count(),
+    })
+
+@login_required
+def join_report_view(request):
+    """
+    IMPLEMENTATION 1: SQL JOIN using Django ORM select_related()
+    Combines document_stage_logs, document_requests, offices, and auth_user.
+    """
+    stage_logs = DocumentStageLog.objects.select_related(
+        'document',
+        'office',
+        'document__student'
+    ).all().order_by('-entered_at')
+
+    # Print generated SQL to terminal for verification (Step 17)
+    print("\n--- GENERATED SQL (JOIN) ---")
+    print(stage_logs.query)
+
+    return render(request, "documents/join_report.html", {
+        "stage_logs": stage_logs,
+        "generated_sql": str(stage_logs.query),
+    })
+
+@login_required
+def subquery_report_view(request):
+    """
+    IMPLEMENTATION 2: SQL SUBQUERY using Django ORM Subquery()
+    Inner query: Retrieves student_ids from document_requests.
+    Outer query: Filters auth_user records matching those IDs.
+    """
+    submitted_student_ids = DocumentRequest.objects.values('student_id')
+    
+    active_requesters = User.objects.filter(
+        id__in=Subquery(submitted_student_ids)
+    ).order_by('id')
+
+    # Print generated SQL to terminal for verification (Step 17)
+    print("\n--- GENERATED SQL (SUBQUERY) ---")
+    print(active_requesters.query)
+
+    return render(request, "documents/subquery_report.html", {
+        "active_requesters": active_requesters,
+        "generated_sql": str(active_requesters.query),
     })

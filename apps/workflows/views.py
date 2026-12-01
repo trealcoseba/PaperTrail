@@ -2,8 +2,9 @@ from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 from .models import WorkflowTemplate, WorkflowTemplateStep
 from apps.offices.models import Office
+from papertrail.decorators import role_required
 
-@login_required
+@role_required(['admin'])
 def workflow_builder_view(request):
     success = None
     error = None
