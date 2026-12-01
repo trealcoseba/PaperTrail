@@ -33,7 +33,7 @@ def ensure_default_workflow_steps(template):
         WorkflowTemplateStep.objects.get_or_create(template=template, step_order=5, defaults={"office": off_vpaa, "required_action": "Final Approval & Document Release", "expected_duration_days": 1})
 
 
-@login_required
+@role_required(['student', 'admin'])
 def create_document_view(request):
     template = WorkflowTemplate.objects.first()
     if not template:
@@ -180,7 +180,7 @@ def office_queue_view(request):
         "assigned_office": profile.office,
         "is_admin": is_admin,
     })
-    
+
 
 @role_required(['personnel', 'admin'])
 def process_document_view(request, tracking_number):
@@ -276,7 +276,7 @@ def process_document_view(request, tracking_number):
     })
 
 
-@login_required
+@role_required(['student', 'admin'])
 def revise_document_view(request, tracking_number):
     doc = get_object_or_404(DocumentRequest, tracking_number=tracking_number, student=request.user)
     steps = doc.template.steps.all().order_by("step_order")

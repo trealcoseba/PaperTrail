@@ -7,18 +7,70 @@
     <title>PaperTrail - Home Dashboard</title>
     <link rel="stylesheet" href="{% static 'css/home/home.css' %}">
     <style>
+        .card-wide { max-width: 880px !important; }
         .doc-list { margin-top: 2rem; text-align: left; }
-        .doc-item { display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.2rem; margin-bottom: 0.75rem; transition: 0.15s; }
+        .doc-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-bottom: 0.85rem;
+            transition: 0.15s;
+        }
         .doc-item:hover { border-color: #cbd5e1; box-shadow: 0 4px 12px -2px rgba(0,0,0,0.05); }
-        .badge { font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 6px; }
+        .doc-info { flex: 1; min-width: 240px; }
+        .doc-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        .doc-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex-shrink: 0;
+        }
+        .badge { font-size: 0.75rem; font-weight: 700; padding: 5px 10px; border-radius: 6px; white-space: nowrap; }
         .badge-pending { background: #fef3c7; color: #b45309; }
         .badge-approved { background: #dcfce7; color: #15803d; }
         .badge-returned { background: #fee2e2; color: #991b1b; }
-        .btn-revise { background: #dc2626; color: white; padding: 0.5rem 0.9rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700; text-decoration: none; }
+        .badge-overdue {
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            font-size: 0.72rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .badge-ontrack {
+            background: #f0fdf4;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+            font-size: 0.72rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .btn-track { background: #4f46e5; color: white; padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+        .btn-track:hover { background: #4338ca; }
+        .btn-revise { background: #dc2626; color: white; padding: 0.5rem 0.9rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
         .btn-revise:hover { background: #b91c1c; }
-        .badge-overdue { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; font-size: 0.7rem; padding: 2px 7px; border-radius: 4px; font-weight: 700; margin-left: 6px; }
-        .badge-ontrack { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; font-size: 0.7rem; padding: 2px 7px; border-radius: 4px; font-weight: 700; margin-left: 6px; }
-        .btn-track { background: #4f46e5; color: white; padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700; text-decoration: none; }
         .btn-new-main { display: inline-block; background: #4f46e5; color: white; padding: 0.7rem 1.4rem; border-radius: 8px; font-weight: 700; text-decoration: none; margin-top: 1rem; }
     </style>
 </head>
@@ -27,13 +79,22 @@
 
     <main class="main-content">
         <div class="card-wide">
-            <div class="icon-badge">🏛️</div>
-            <h1 class="title">STUDENT DASHBOARD</h1>
-            <p class="subtitle">
-                Welcome back, <strong>{{ user.first_name }} {{ user.last_name }}</strong> ({{ user.username }})
-            </p>
-
-            <a href="{% url 'documents:create' %}" class="btn-new-main">+ Submit New Document Request</a>
+            <div class="icon-badge">{% if user_role == 'personnel' %}🏢{% elif user_role == 'admin' %}🛡️{% else %}🏛️{% endif %}</div>
+            
+            {% if user_role == 'personnel' %}
+                <h1 class="title">STAFF PORTAL</h1>
+                <p class="subtitle">
+                    Welcome, <strong>{{ user.first_name }} {{ user.last_name }}</strong>
+                    {% if user_office %} &bull; {{ user_office.name }} ({{ user_office.code }}){% endif %}
+                </p>
+                <a href="{% url 'documents:queue' %}" class="btn-new-main">⚡ Open My Office Queue →</a>
+            {% else %}
+                <h1 class="title">STUDENT DASHBOARD</h1>
+                <p class="subtitle">
+                    Welcome back, <strong>{{ user.first_name }} {{ user.last_name }}</strong> ({{ user.username }})
+                </p>
+                <a href="{% url 'documents:create' %}" class="btn-new-main">+ Submit New Document Request</a>
+            {% endif %}
 
             <!-- Quick Metrics -->
             <div class="grid-features" style="margin-top: 2rem;">
@@ -56,23 +117,25 @@
                 <h3 style="font-size: 1.1rem; font-weight: 800; color: #1e293b; margin-bottom: 1rem;">Your Active Documents</h3>
                 {% for doc in documents %}
                     <div class="doc-item">
-                        <div>
+                        <div class="doc-info">
                             <span style="font-size: 0.75rem; font-weight: 700; color: #64748b;">{{ doc.tracking_number }}</span>
                             <h4 style="font-size: 1rem; font-weight: 800; color: #0f172a; margin-top: 2px;">{{ doc.document_title }}</h4>
-                            <span style="font-size: 0.8rem; color: #64748b;">Stage {{ doc.current_step_order }} of 5 &bull; {{ doc.submitted_at|date:"M d, Y" }}</span>
+                            <div class="doc-meta">
+                                <span style="font-size: 0.8rem; color: #64748b;">Stage {{ doc.current_step_order }} of 5 &bull; {{ doc.submitted_at|date:"M d, Y" }}</span>
                                 {% if doc.is_overdue %}
-                            <span class="badge-overdue">⚠️ Overdue ({{ doc.elapsed_days }}d / {{ doc.sla_days }}d SLA)</span>
-                                {% elif doc.status not in 'Approved,Released' %}
-                            <span class="badge-ontrack">✓ On Schedule ({{ doc.elapsed_days }}d / {{ doc.sla_days }}d SLA)</span>
+                                    <span class="badge-overdue">⚠️ Overdue ({{ doc.elapsed_days }}d / {{ doc.sla_days }}d SLA)</span>
+                                {% elif doc.status != 'Approved' and doc.status != 'Released' %}
+                                    <span class="badge-ontrack">✓ On Schedule ({{ doc.elapsed_days }}d / {{ doc.sla_days }}d SLA)</span>
                                 {% endif %}
+                            </div>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                        <div class="doc-actions">
                             <span class="badge {% if doc.status == 'Approved' or doc.status == 'Released' %}badge-approved{% elif doc.status == 'Returned' %}badge-returned{% else %}badge-pending{% endif %}">
                                 {{ doc.status }}
                             </span>
-                                {% if doc.status == 'Returned' %}
-                            <a href="{% url 'documents:revise' doc.tracking_number %}" class="btn-revise">Revise & Resubmit</a>
-                                {% endif %}
+                            {% if doc.status == 'Returned' %}
+                                <a href="{% url 'documents:revise' doc.tracking_number %}" class="btn-revise">Revise &amp; Resubmit</a>
+                            {% endif %}
                             <a href="{% url 'documents:track' doc.tracking_number %}" class="btn-track">Track Progress →</a>
                         </div>
                     </div>
