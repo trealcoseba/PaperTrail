@@ -32,6 +32,21 @@ def ensure_default_workflow_steps(template):
         WorkflowTemplateStep.objects.get_or_create(template=template, step_order=4, defaults={"office": off_cashier, "required_action": "Student Account Clearance", "expected_duration_days": 1})
         WorkflowTemplateStep.objects.get_or_create(template=template, step_order=5, defaults={"office": off_vpaa, "required_action": "Final Approval & Document Release", "expected_duration_days": 1})
 
+def notify_office_staff(office, doc, title, message):
+    """Sends an in-app notification to all personnel assigned to the target office."""
+    if not office:
+        return
+    staff_profiles = Profile.objects.select_related("user").filter(
+        role="personnel",
+        office=office
+    )
+    for sp in staff_profiles:
+        Notification.objects.create(
+            user=sp.user,
+            document=doc,
+            title=title,
+            message=message
+        )
 
 @role_required(['student', 'admin'])
 def create_document_view(request):
@@ -81,6 +96,12 @@ def create_document_view(request):
                 document=doc,
                 title=f"Request Submitted: {doc.tracking_number}",
                 message=f"Your document '{doc.document_title}' has been submitted to {first_step.office.name}."
+            )
+            notify_office_staff(
+                first_step.office,
+                doc,
+                f"Approval Needed: {doc.tracking_number}",
+                f"New document '{doc.document_title}' by {request.user.username} is waiting for {first_step.office.code} review."
             )
 
         log_audit_event(request, "DOCUMENT_SUBMITTED", f"Submitted {doc.tracking_number}: {doc.document_title}")
@@ -244,6 +265,13 @@ def process_document_view(request, tracking_number):
                 title=f"Stage Approved: {doc.tracking_number}",
                 message=f"Update on '{doc.document_title}': {action_text}. Remarks: {remarks or 'None'}"
             )
+            if next_step:
+                notify_office_staff(
+                    next_step.office,
+                    doc,
+                    f"Approval Needed: {doc.tracking_number}",
+                    f"'{doc.document_title}' was approved by {target_office.code} and is now waiting at your office (Stage {doc.current_step_order})."
+                )
             log_audit_event(request, "STAGE_APPROVED", f"{doc.tracking_number} - {action_text}")
 
         elif action == "return":
@@ -307,6 +335,12 @@ def revise_document_view(request, tracking_number):
             document=doc,
             title=f"Document Resubmitted: {doc.tracking_number}",
             message=f"'{doc.document_title}' has been resubmitted to {target_office.name} for review."
+        )
+        notify_office_staff(
+            target_office,
+            doc,
+            f"Resubmitted for Review: {doc.tracking_number}",
+            f"{request.user.username} revised and resubmitted '{doc.document_title}'. Ready for {target_office.code} review."
         )
         log_audit_event(request, "DOCUMENT_RESUBMITTED", f"Revised and resubmitted {doc.tracking_number}")
 

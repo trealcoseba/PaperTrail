@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from .models import Notification
+from apps.profile.models import Profile
 
 @login_required
 def notification_list_view(request):
@@ -17,9 +18,17 @@ def mark_read_view(request, pk):
     notif = get_object_or_404(Notification, pk=pk, user=request.user)
     notif.is_read = True
     notif.save()
-    # If linked to a document, go straight to its tracker
+
     if notif.document:
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        # If personnel and document is actively waiting at their office, jump straight to Process Stage
+        if profile.role == "personnel" and profile.office and notif.document.status in ["Submitted", "Under Review"]:
+            current_step = notif.document.template.steps.filter(step_order=notif.document.current_step_order).first()
+            if current_step and current_step.office_id == profile.office_id:
+                return redirect("documents:process", tracking_number=notif.document.tracking_number)
+
         return redirect("documents:track", tracking_number=notif.document.tracking_number)
+
     return redirect("notifications:list")
 
 @login_required
