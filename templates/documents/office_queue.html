@@ -7,16 +7,21 @@
     <title>PaperTrail - Office Staff Queue</title>
     <link rel="stylesheet" href="{% static 'css/home/home.css' %}">
     <style>
-        .queue-container { max-width: 950px; width: 100%; margin: 2rem auto; background: white; padding: 2.5rem; border-radius: 20px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+        .queue-container { max-width: 980px; width: 100%; margin: 2rem auto; background: white; padding: 2.5rem; border-radius: 20px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+        .office-banner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+        .office-pill { background: #e0e7ff; color: #3730a3; padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 800; }
+        .warn-pill { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1.5rem; font-weight: 600; }
         .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
         .stat-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; text-align: center; }
         .stat-card h3 { font-size: 1.8rem; font-weight: 800; color: #1e293b; }
         .stat-card p { font-size: 0.8rem; font-weight: 600; color: #64748b; text-transform: uppercase; }
-        .table-custom { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        .section-title { font-size: 1.05rem; font-weight: 800; color: #1e293b; margin: 1.75rem 0 0.75rem 0; }
+        .table-custom { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
         .table-custom th { background: #f1f5f9; padding: 12px; text-align: left; font-size: 0.75rem; color: #475569; text-transform: uppercase; font-weight: 700; }
         .table-custom td { padding: 14px 12px; font-size: 0.85rem; border-bottom: 1px solid #f1f5f9; }
         .btn-action { background: #4f46e5; color: white; padding: 6px 14px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; text-decoration: none; transition: 0.15s; }
         .btn-action:hover { background: #4338ca; }
+        .btn-readonly { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; text-decoration: none; }
         .badge-status { padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; }
         .st-review { background: #e0e7ff; color: #3730a3; }
         .st-returned { background: #fee2e2; color: #991b1b; }
@@ -25,24 +30,35 @@
 </head>
 <body>
     {% include 'includes/navbar.html' %}
-    
+
     <main class="main-content">
         <div class="queue-container">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <div class="office-banner">
                 <div>
                     <h2 style="font-size: 1.6rem; font-weight: 800; color: #1e293b;">🏢 Office Processing Portal</h2>
-                    <p style="font-size: 0.85rem; color: #64748b;">Incoming student document verification queue</p>
+                    <p style="font-size: 0.85rem; color: #64748b;">Documents strictly scoped to your office's current stage</p>
                 </div>
+                {% if is_admin %}
+                    <span class="office-pill">Global Oversight (All Offices)</span>
+                {% elif assigned_office %}
+                    <span class="office-pill">📍 {{ assigned_office.code }} — {{ assigned_office.name }}</span>
+                {% endif %}
             </div>
+
+            {% if not is_admin and not assigned_office %}
+                <div class="warn-pill">
+                    ⚠️ Your account has the Personnel role, but no Campus Office has been assigned yet. Please ask an Administrator to assign your office under User Management.
+                </div>
+            {% endif %}
 
             <!-- Stats -->
             <div class="stats-grid">
                 <div class="stat-card">
-                    <p>Pending In Queue</p>
+                    <p>Action Required (My Queue)</p>
                     <h3 style="color: #4f46e5;">{{ pending_count }}</h3>
                 </div>
                 <div class="stat-card">
-                    <p>Returned for Revision</p>
+                    <p>Returned / Awaiting Revision</p>
                     <h3 style="color: #dc2626;">{{ returned_count }}</h3>
                 </div>
                 <div class="stat-card">
@@ -51,7 +67,8 @@
                 </div>
             </div>
 
-            <!-- Queue Table -->
+            <!-- 1. ACTIONABLE QUEUE -->
+            <h3 class="section-title">⚡ Pending Your Office's Action</h3>
             <table class="table-custom">
                 <thead>
                     <tr>
@@ -63,7 +80,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for doc in documents %}
+                    {% for doc in actionable_docs %}
                         <tr>
                             <td><strong style="color: #4f46e5;">{{ doc.tracking_number }}</strong></td>
                             <td>
@@ -71,17 +88,57 @@
                                 <span style="font-size: 0.75rem; color: #64748b;">By: {{ doc.student.username }}</span>
                             </td>
                             <td><span style="font-weight: 600;">Stage {{ doc.current_step_order }} of 5</span></td>
+                            <td><span class="badge-status st-review">{{ doc.status }}</span></td>
+                            <td>
+                                <a href="{% url 'documents:process' doc.tracking_number %}" class="btn-action">Process Stage ➔</a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" style="text-align: center; color: #64748b; padding: 1.75rem;">
+                                🎉 No documents are currently waiting for your office's action.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <!-- 2. READ-ONLY HISTORY -->
+            <h3 class="section-title">📁 Forwarded / Previously Handled (Read-Only)</h3>
+            <table class="table-custom">
+                <thead>
+                    <tr>
+                        <th>Tracking ID</th>
+                        <th>Document & Student</th>
+                        <th>Current Stage</th>
+                        <th>Status</th>
+                        <th>Tracker</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in history_docs %}
+                        <tr style="opacity: 0.85;">
+                            <td><strong>{{ doc.tracking_number }}</strong></td>
+                            <td>
+                                <div style="font-weight: 600; color: #334155;">{{ doc.document_title }}</div>
+                                <span style="font-size: 0.75rem; color: #64748b;">By: {{ doc.student.username }}</span>
+                            </td>
+                            <td>Stage {{ doc.current_step_order }} of 5</td>
                             <td>
                                 <span class="badge-status {% if doc.status == 'Returned' %}st-returned{% elif doc.status == 'Released' or doc.status == 'Approved' %}st-approved{% else %}st-review{% endif %}">
                                     {{ doc.status }}
                                 </span>
                             </td>
                             <td>
-                                <a href="{% url 'documents:process' doc.tracking_number %}" class="btn-action">Process Stage ➔</a>
+                                <a href="{% url 'documents:track' doc.tracking_number %}" class="btn-readonly">View Tracker →</a>
                             </td>
                         </tr>
                     {% empty %}
-                        <tr><td colspan="5" style="text-align: center; color: #94a3b8; padding: 2rem;">No documents in queue.</td></tr>
+                        <tr>
+                            <td colspan="5" style="text-align: center; color: #94a3b8; padding: 1.5rem;">
+                                No past documents handled by your office yet.
+                            </td>
+                        </tr>
                     {% endfor %}
                 </tbody>
             </table>

@@ -5,6 +5,7 @@ from django.utils import timezone
 from django.db.models import Q
 from django.db.models import Q, Subquery
 from django.contrib.auth.models import User
+from apps.profile.models import Profile
 from papertrail.decorators import role_required
 
 from .models import DocumentRequest, DocumentStageLog
@@ -121,30 +122,87 @@ def tracker_view(request, tracking_number):
 
 @role_required(['personnel', 'admin'])
 def office_queue_view(request):
-    all_documents = DocumentRequest.objects.all().order_by("-submitted_at")
-    pending_docs = all_documents.filter(status__in=["Submitted", "Under Review"])
-    returned_docs = all_documents.filter(status="Returned")
-    completed_docs = all_documents.filter(status__in=["Approved", "Released"])
+    """Office Staff Dashboard: Strictly filters actionable documents by the staff's assigned office."""
+    profile, _ = Profile.objects.get_or_create(user=request.user)
+    is_admin = request.user.is_superuser or profile.role == "admin"
+
+    all_active = DocumentRequest.objects.select_related("template", "student").filter(
+        status__in=["Submitted", "Under Review"]
+    ).order_by("-submitted_at")
+
+    if is_admin:
+        # Admins have global oversight across all pending stages
+        actionable_docs = list(all_active)
+        history_docs = DocumentRequest.objects.select_related("template", "student").exclude(
+            status__in=["Submitted", "Under Review"]
+        ).order_by("-updated_at")
+    else:
+        # Personnel ONLY see documents currently assigned to their specific office
+        actionable_docs = []
+        if profile.office:
+            for doc in all_active:
+                current_step = doc.template.steps.filter(step_order=doc.current_step_order).first()
+                if current_step and current_step.office_id == profile.office_id:
+                    actionable_docs.append(doc)
+
+            # Read-only history of documents this office previously handled
+            handled_ids = DocumentStageLog.objects.filter(
+                office=profile.office
+            ).values_list("document_id", flat=True).distinct()
+            history_docs = DocumentRequest.objects.select_related("template", "student").filter(
+                id__in=handled_ids
+            ).exclude(
+                id__in=[d.id for d in actionable_docs]
+            ).order_by("-updated_at")
+        else:
+            history_docs = DocumentRequest.objects.none()
 
     return render(request, "documents/office_queue.html", {
-        "documents": all_documents,
-        "pending_count": pending_docs.count(),
-        "returned_count": returned_docs.count(),
-        "completed_count": completed_docs.count(),
+        "actionable_docs": actionable_docs,
+        "history_docs": history_docs,
+        "pending_count": len(actionable_docs),
+        "returned_count": sum(1 for d in history_docs if d.status == "Returned"),
+        "completed_count": sum(1 for d in history_docs if d.status in ["Approved", "Released"]),
+        "assigned_office": profile.office,
+        "is_admin": is_admin,
     })
 
 
 @role_required(['personnel', 'admin'])
 def process_document_view(request, tracking_number):
+    """Action Screen: Strictly enforces that only the active stage's office (or Admin) can process."""
     doc = get_object_or_404(DocumentRequest, tracking_number=tracking_number)
     steps = doc.template.steps.all().order_by("step_order")
     current_step = steps.filter(step_order=doc.current_step_order).first()
     next_step = steps.filter(step_order=doc.current_step_order + 1).first()
 
+    profile, _ = Profile.objects.get_or_create(user=request.user)
+    is_admin = request.user.is_superuser or profile.role == "admin"
+
+    # Guard 1: Check if the document is actually awaiting office review
+    if doc.status not in ["Submitted", "Under Review"]:
+        return render(request, "403.html", {
+            "current_role": profile.role,
+            "error_title": "No Action Available",
+            "error_message": f"Document {doc.tracking_number} is currently '{doc.status}' and cannot be processed right now.",
+        }, status=403)
+
+    # Guard 2: For personnel, verify the current stage belongs to THEIR assigned office
+    if not is_admin:
+        if not profile.office or not current_step or current_step.office_id != profile.office_id:
+            assigned_to = current_step.office.name if current_step else "another office"
+            your_office = profile.office.name if profile.office else "Unassigned"
+            return render(request, "403.html", {
+                "current_role": profile.role,
+                "error_title": "Not Assigned to Your Office",
+                "error_message": f"This document is currently at Stage {doc.current_step_order} ({assigned_to}). Your assigned office is '{your_office}'.",
+            }, status=403)
+
     if request.method == "POST":
         action = request.POST.get("action")
         remarks = request.POST.get("remarks", "").strip()
         target_office = current_step.office if current_step else steps.first().office
+        processed_step_order = doc.current_step_order
 
         if action == "approve":
             if next_step:
@@ -159,7 +217,7 @@ def process_document_view(request, tracking_number):
 
             DocumentStageLog.objects.create(
                 document=doc,
-                step_order=doc.current_step_order,
+                step_order=processed_step_order,
                 office=target_office,
                 actor=request.user,
                 action_taken=action_text,
@@ -180,7 +238,7 @@ def process_document_view(request, tracking_number):
 
             DocumentStageLog.objects.create(
                 document=doc,
-                step_order=doc.current_step_order,
+                step_order=processed_step_order,
                 office=target_office,
                 actor=request.user,
                 action_taken="Returned for Revision",
