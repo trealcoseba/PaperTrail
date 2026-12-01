@@ -7,8 +7,12 @@
     <title>PaperTrail - Office Staff Queue</title>
     <link rel="stylesheet" href="{% static 'css/home/home.css' %}">
     <style>
-        .queue-container { max-width: 980px; width: 100%; margin: 2rem auto; background: white; padding: 2.5rem; border-radius: 20px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+        .queue-container { max-width: 1020px; width: 100%; margin: 2rem auto; background: white; padding: 2.5rem; border-radius: 20px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
         .office-banner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+        .banner-badges { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+        .live-pill { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 6px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; }
+        .live-dot { width: 8px; height: 8px; background: #10b981; border-radius: 50%; animation: pulseDot 1.5s infinite; }
+        @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.3); } }
         .office-pill { background: #e0e7ff; color: #3730a3; padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 800; }
         .warn-pill { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1.5rem; font-weight: 600; }
         .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
@@ -18,36 +22,47 @@
         .section-title { font-size: 1.05rem; font-weight: 800; color: #1e293b; margin: 1.75rem 0 0.75rem 0; }
         .table-custom { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
         .table-custom th { background: #f1f5f9; padding: 12px; text-align: left; font-size: 0.75rem; color: #475569; text-transform: uppercase; font-weight: 700; }
-        .table-custom td { padding: 14px 12px; font-size: 0.85rem; border-bottom: 1px solid #f1f5f9; }
-        .btn-action { background: #4f46e5; color: white; padding: 6px 14px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; text-decoration: none; transition: 0.15s; }
+        .table-custom td { padding: 14px 12px; font-size: 0.85rem; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+        .btn-action { background: #4f46e5; color: white; padding: 6px 14px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; text-decoration: none; transition: 0.15s; white-space: nowrap; }
         .btn-action:hover { background: #4338ca; }
-        .btn-readonly { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; text-decoration: none; }
-        .badge-status { padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; }
+        .btn-readonly { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+        .badge-status { padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
         .st-review { background: #e0e7ff; color: #3730a3; }
         .st-returned { background: #fee2e2; color: #991b1b; }
         .st-approved { background: #dcfce7; color: #166534; }
+
+        /* Mini Real-Time 5-Step Progress Bar */
+        .mini-stepper { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+        .mini-step { width: 22px; height: 22px; border-radius: 50%; font-size: 0.65rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; background: #e2e8f0; color: #64748b; }
+        .mini-step.step-done { background: #10b981; color: white; }
+        .mini-step.step-active { background: #4f46e5; color: white; box-shadow: 0 0 0 3px rgba(79,70,229,0.22); }
+        .mini-step.step-returned { background: #dc2626; color: white; box-shadow: 0 0 0 3px rgba(220,38,38,0.22); }
+        .mini-line { width: 10px; height: 2px; background: #cbd5e1; }
     </style>
 </head>
 <body>
     {% include 'includes/navbar.html' %}
 
     <main class="main-content">
-        <div class="queue-container">
+        <div class="queue-container" id="live-queue-content">
             <div class="office-banner">
                 <div>
                     <h2 style="font-size: 1.6rem; font-weight: 800; color: #1e293b;">🏢 Office Processing Portal</h2>
-                    <p style="font-size: 0.85rem; color: #64748b;">Documents strictly scoped to your office's current stage</p>
+                    <p style="font-size: 0.85rem; color: #64748b;">Real-time queue &amp; live stage progress monitor</p>
                 </div>
-                {% if is_admin %}
-                    <span class="office-pill">Global Oversight (All Offices)</span>
-                {% elif assigned_office %}
-                    <span class="office-pill">📍 {{ assigned_office.code }} — {{ assigned_office.name }}</span>
-                {% endif %}
+                <div class="banner-badges">
+                    <span class="live-pill"><span class="live-dot"></span> LIVE MONITOR</span>
+                    {% if is_admin %}
+                        <span class="office-pill">Global Oversight (All Offices)</span>
+                    {% elif assigned_office %}
+                        <span class="office-pill">📍 {{ assigned_office.code }} — {{ assigned_office.name }}</span>
+                    {% endif %}
+                </div>
             </div>
 
             {% if not is_admin and not assigned_office %}
                 <div class="warn-pill">
-                    ⚠️ Your account has the Personnel role, but no Campus Office has been assigned yet. Please ask an Administrator to assign your office under User Management.
+                    ⚠️ Your account has the Personnel role, but no Campus Office has been assigned yet. Please ask an Administrator to assign your office under Users.
                 </div>
             {% endif %}
 
@@ -73,8 +88,8 @@
                 <thead>
                     <tr>
                         <th>Tracking ID</th>
-                        <th>Document & Student</th>
-                        <th>Current Stage</th>
+                        <th>Document &amp; Student</th>
+                        <th>Live Stage Progress</th>
                         <th>Status</th>
                         <th>Action</th>
                     </tr>
@@ -87,7 +102,20 @@
                                 <div style="font-weight: 700; color: #0f172a;">{{ doc.document_title }}</div>
                                 <span style="font-size: 0.75rem; color: #64748b;">By: {{ doc.student.username }}</span>
                             </td>
-                            <td><span style="font-weight: 600;">Stage {{ doc.current_step_order }} of 5</span></td>
+                            <td>
+                                <div style="font-weight: 700; font-size: 0.8rem; color: #1e293b;">
+                                    Stage {{ doc.current_step_order }} of {{ doc.total_steps }}
+                                    {% if doc.current_office %}&mdash; <span style="color: #4f46e5;">{{ doc.current_office.code }}</span>{% endif %}
+                                </div>
+                                <div class="mini-stepper">
+                                    {% for step in doc.stage_steps %}
+                                        <span title="{{ step.office.name }}" class="mini-step {% if step.step_order < doc.current_step_order %}step-done{% elif step.step_order == doc.current_step_order %}step-active{% endif %}">
+                                            {% if step.step_order < doc.current_step_order %}✓{% else %}{{ step.step_order }}{% endif %}
+                                        </span>
+                                        {% if not forloop.last %}<span class="mini-line"></span>{% endif %}
+                                    {% endfor %}
+                                </div>
+                            </td>
                             <td><span class="badge-status st-review">{{ doc.status }}</span></td>
                             <td>
                                 <a href="{% url 'documents:process' doc.tracking_number %}" class="btn-action">Process Stage ➔</a>
@@ -103,27 +131,45 @@
                 </tbody>
             </table>
 
-            <!-- 2. READ-ONLY HISTORY -->
-            <h3 class="section-title">📁 Forwarded / Previously Handled (Read-Only)</h3>
+            <!-- 2. LIVE TRACKING OF FORWARDED / HANDLED DOCS -->
+            <h3 class="section-title">📡 Live Process Monitor (Forwarded / Previously Handled)</h3>
             <table class="table-custom">
                 <thead>
                     <tr>
                         <th>Tracking ID</th>
-                        <th>Document & Student</th>
-                        <th>Current Stage</th>
+                        <th>Document &amp; Student</th>
+                        <th>Where It Is Right Now</th>
                         <th>Status</th>
                         <th>Tracker</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for doc in history_docs %}
-                        <tr style="opacity: 0.85;">
+                        <tr>
                             <td><strong>{{ doc.tracking_number }}</strong></td>
                             <td>
                                 <div style="font-weight: 600; color: #334155;">{{ doc.document_title }}</div>
                                 <span style="font-size: 0.75rem; color: #64748b;">By: {{ doc.student.username }}</span>
                             </td>
-                            <td>Stage {{ doc.current_step_order }} of 5</td>
+                            <td>
+                                <div style="font-weight: 700; font-size: 0.8rem; color: #1e293b;">
+                                    {% if doc.status == 'Approved' or doc.status == 'Released' %}
+                                        Completed (All {{ doc.total_steps }} stages)
+                                    {% elif doc.status == 'Returned' %}
+                                        Returned to Student (from {{ doc.current_office.code|default:"Stage" }})
+                                    {% else %}
+                                        Stage {{ doc.current_step_order }} of {{ doc.total_steps }} &mdash; <span style="color: #4f46e5;">{{ doc.current_office.name|default:"Next Office" }}</span>
+                                    {% endif %}
+                                </div>
+                                <div class="mini-stepper">
+                                    {% for step in doc.stage_steps %}
+                                        <span title="{{ step.office.name }}" class="mini-step {% if doc.status == 'Approved' or doc.status == 'Released' %}step-done{% elif step.step_order < doc.current_step_order %}step-done{% elif step.step_order == doc.current_step_order and doc.status == 'Returned' %}step-returned{% elif step.step_order == doc.current_step_order %}step-active{% endif %}">
+                                            {% if doc.status == 'Approved' or doc.status == 'Released' or step.step_order < doc.current_step_order %}✓{% else %}{{ step.step_order }}{% endif %}
+                                        </span>
+                                        {% if not forloop.last %}<span class="mini-line"></span>{% endif %}
+                                    {% endfor %}
+                                </div>
+                            </td>
                             <td>
                                 <span class="badge-status {% if doc.status == 'Returned' %}st-returned{% elif doc.status == 'Released' or doc.status == 'Approved' %}st-approved{% else %}st-review{% endif %}">
                                     {{ doc.status }}
@@ -144,5 +190,26 @@
             </table>
         </div>
     </main>
+
+    <!-- Silent Real-Time Monitoring Sync (Updates every 5 seconds with zero flash) -->
+    <script>
+        setInterval(async () => {
+            if (document.hidden) return;
+            try {
+                const response = await fetch(window.location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!response.ok) return;
+                const html = await response.text();
+                const parser = new DOMParser();
+                const newDoc = parser.parseFromString(html, 'text/html');
+                const newContent = newDoc.querySelector('#live-queue-content');
+                const currentContent = document.querySelector('#live-queue-content');
+                if (newContent && currentContent && newContent.innerHTML !== currentContent.innerHTML) {
+                    currentContent.innerHTML = newContent.innerHTML;
+                }
+            } catch (err) {
+                console.debug('Live monitor sync skipped:', err);
+            }
+        }, 5000);
+    </script>
 </body>
 </html>

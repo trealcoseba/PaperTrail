@@ -120,9 +120,22 @@ def tracker_view(request, tracking_number):
     })
 
 
+def attach_stage_metadata(docs):
+    """Attaches live current office and 5-step progress metadata to each document."""
+    doc_list = list(docs)
+    for doc in doc_list:
+        ensure_default_workflow_steps(doc.template)
+        steps = list(doc.template.steps.select_related("office").all().order_by("step_order"))
+        doc.total_steps = len(steps) or 5
+        current_step = next((s for s in steps if s.step_order == doc.current_step_order), None)
+        doc.current_office = current_step.office if current_step else None
+        doc.stage_steps = steps
+    return doc_list
+
+
 @role_required(['personnel', 'admin'])
 def office_queue_view(request):
-    """Office Staff Dashboard: Strictly filters actionable documents by the staff's assigned office."""
+    """Office Staff Dashboard: Strictly filters actionable documents and provides real-time process monitoring."""
     profile, _ = Profile.objects.get_or_create(user=request.user)
     is_admin = request.user.is_superuser or profile.role == "admin"
 
@@ -131,31 +144,32 @@ def office_queue_view(request):
     ).order_by("-submitted_at")
 
     if is_admin:
-        # Admins have global oversight across all pending stages
-        actionable_docs = list(all_active)
-        history_docs = DocumentRequest.objects.select_related("template", "student").exclude(
+        actionable_docs = attach_stage_metadata(all_active)
+        history_qs = DocumentRequest.objects.select_related("template", "student").exclude(
             status__in=["Submitted", "Under Review"]
         ).order_by("-updated_at")
+        history_docs = attach_stage_metadata(history_qs)
     else:
-        # Personnel ONLY see documents currently assigned to their specific office
         actionable_docs = []
         if profile.office:
             for doc in all_active:
+                ensure_default_workflow_steps(doc.template)
                 current_step = doc.template.steps.filter(step_order=doc.current_step_order).first()
                 if current_step and current_step.office_id == profile.office_id:
                     actionable_docs.append(doc)
+            actionable_docs = attach_stage_metadata(actionable_docs)
 
-            # Read-only history of documents this office previously handled
             handled_ids = DocumentStageLog.objects.filter(
                 office=profile.office
             ).values_list("document_id", flat=True).distinct()
-            history_docs = DocumentRequest.objects.select_related("template", "student").filter(
+            history_qs = DocumentRequest.objects.select_related("template", "student").filter(
                 id__in=handled_ids
             ).exclude(
                 id__in=[d.id for d in actionable_docs]
             ).order_by("-updated_at")
+            history_docs = attach_stage_metadata(history_qs)
         else:
-            history_docs = DocumentRequest.objects.none()
+            history_docs = []
 
     return render(request, "documents/office_queue.html", {
         "actionable_docs": actionable_docs,
@@ -166,7 +180,7 @@ def office_queue_view(request):
         "assigned_office": profile.office,
         "is_admin": is_admin,
     })
-
+    
 
 @role_required(['personnel', 'admin'])
 def process_document_view(request, tracking_number):
