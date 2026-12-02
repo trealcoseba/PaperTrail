@@ -1,4 +1,7 @@
 import random
+import re
+from urllib.parse import quote
+from django.urls import reverse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
@@ -48,6 +51,16 @@ def notify_office_staff(office, doc, title, message):
             message=message
         )
 
+def ensure_document_qr(request, doc):
+    """Generates and saves the real absolute tracking QR code URL into Supabase."""
+    track_path = reverse("documents:track", args=[doc.tracking_number])
+    absolute_track_url = request.build_absolute_uri(track_path)
+    qr_img_url = f"https://api.qrserver.com/v1/create-qr-code/?size=160x160&data={quote(absolute_track_url)}"
+    if doc.qr_code_url != qr_img_url:
+        doc.qr_code_url = qr_img_url
+        doc.save(update_fields=["qr_code_url"])
+    return absolute_track_url
+
 @role_required(['student', 'admin'])
 def create_document_view(request):
     template = WorkflowTemplate.objects.first()
@@ -79,6 +92,7 @@ def create_document_view(request):
             current_step_order=1,
             status="Under Review"
         )
+        ensure_document_qr(request, doc)
 
         first_step = selected_template.steps.first()
         if first_step:
@@ -114,6 +128,7 @@ def create_document_view(request):
 def tracker_view(request, tracking_number):
     document = get_object_or_404(DocumentRequest, tracking_number=tracking_number)
     ensure_default_workflow_steps(document.template)
+    track_url = ensure_document_qr(request, document)
 
     steps = document.template.steps.all().order_by("step_order")
 
@@ -138,6 +153,7 @@ def tracker_view(request, tracking_number):
         "logs": logs,
         "current_step": current_step,
         "next_step": next_step,
+        "track_url": track_url,
     })
 
 
@@ -568,3 +584,36 @@ def subquery_report_view(request):
         "active_requesters": active_requesters,
         "generated_sql": str(active_requesters.query),
     })
+
+@login_required
+def scan_qr_view(request):
+    """Renders the live webcam & image-upload QR Code Scanner."""
+    error = request.GET.get("error")
+    return render(request, "documents/scan_qr.html", {"error": error})
+
+
+@login_required
+def qr_resolve_view(request):
+    """Decodes a scanned QR string/URL and routes the user smartly based on their role."""
+    scanned_data = request.GET.get("code", "").strip()
+    match = re.search(r"PT-\d{4}-\d+", scanned_data, re.IGNORECASE)
+
+    if not match:
+        return redirect(f"{reverse('documents:scan')}?error=Invalid+QR+code.+No+PaperTrail+tracking+ID+found.")
+
+    tracking_num = match.group(0).upper()
+    doc = DocumentRequest.objects.filter(tracking_number=tracking_num).first()
+
+    if not doc:
+        return redirect(f"{reverse('documents:scan')}?error=Document+{tracking_num}+not+found+in+database.")
+
+    profile, _ = Profile.objects.get_or_create(user=request.user)
+    is_admin = request.user.is_superuser or profile.role == "admin"
+
+    # If Office Personnel or Admin and document is actively waiting at their office -> jump straight to Process Stage!
+    if doc.status in ["Submitted", "Under Review", "For Signature"]:
+        current_step = doc.template.steps.filter(step_order=doc.current_step_order).first()
+        if is_admin or (profile.role == "personnel" and profile.office and current_step and current_step.office_id == profile.office_id):
+            return redirect("documents:process", tracking_number=doc.tracking_number)
+
+    return redirect("documents:track", tracking_number=doc.tracking_number)

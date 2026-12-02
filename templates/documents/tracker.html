@@ -7,54 +7,112 @@
     <title>PaperTrail - Live Tracker [{{ document.tracking_number }}]</title>
     <link rel="stylesheet" href="{% static 'css/home/home.css' %}">
     <style>
-        .tracker-card { background: white; max-width: 800px; width: 100%; padding: 2.5rem; border-radius: 20px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; margin: 2rem auto; }
-        .receipt-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px dashed #e2e8f0; padding-bottom: 1.5rem; margin-bottom: 2rem; }
-        .tracking-badge { background: #e0e7ff; color: #4338ca; font-weight: 800; font-size: 1.1rem; padding: 6px 14px; border-radius: 8px; }
+        .tracker-card { background: white; max-width: 880px; width: 100%; padding: 2.5rem; border-radius: 20px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; margin: 2rem auto; }
         
+        /* Balanced 2-Column Digital Receipt Header */
+        .receipt-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; flex-wrap: wrap; border-bottom: 2px dashed #e2e8f0; padding-bottom: 1.75rem; margin-bottom: 2rem; }
+        .receipt-left { flex: 1; min-width: 260px; }
+        .receipt-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 0.72rem; color: #64748b; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; }
+        .live-badge { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 999px; font-size: 0.68rem; display: inline-flex; align-items: center; gap: 5px; }
+        .live-dot { width: 7px; height: 7px; background: #10b981; border-radius: 50%; animation: pulseDot 1.5s infinite; }
+        @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.3); } }
+        
+        .doc-title { font-size: 1.65rem; font-weight: 800; color: #0f172a; margin-top: 6px; line-height: 1.2; }
+        .doc-purpose { font-size: 0.88rem; color: #475569; margin-top: 6px; line-height: 1.4; }
+        .doc-timestamp { font-size: 0.8rem; color: #64748b; margin-top: 8px; }
+
+        .receipt-right { display: flex; align-items: center; gap: 1rem; background: #f8fafc; border: 1px solid #e2e8f0; padding: 0.9rem 1.1rem; border-radius: 14px; flex-shrink: 0; }
+        .receipt-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 0.45rem; }
+        .badge-row { display: flex; align-items: center; gap: 6px; }
+        .tracking-badge { background: #e0e7ff; color: #3730a3; font-weight: 800; font-size: 0.9rem; padding: 5px 11px; border-radius: 7px; letter-spacing: 0.3px; }
+        .status-pill { font-weight: 700; padding: 5px 10px; border-radius: 7px; font-size: 0.78rem; white-space: nowrap; }
+        .st-review { background: #fef3c7; color: #b45309; }
+        .st-sign { background: #e0e7ff; color: #4338ca; }
+        .st-returned { background: #fee2e2; color: #991b1b; }
+        .st-approved { background: #dcfce7; color: #15803d; }
+
+        .btn-print { background: white; color: #334155; border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 7px; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: 0.15s; width: 100%; }
+        .btn-print:hover { background: #f1f5f9; border-color: #94a3b8; }
+        .qr-frame { text-align: center; }
+        .qr-frame img { width: 82px; height: 82px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 3px; background: white; display: block; }
+        .qr-caption { font-size: 0.65rem; color: #64748b; margin-top: 3px; font-weight: 600; }
+
         /* 5-Stage Stepper Bar */
-        .stepper { display: flex; justify-content: space-between; position: relative; margin: 2.5rem 0; }
-        .stepper::before { content: ''; position: absolute; top: 20px; left: 20px; right: 20px; height: 4px; background: #e2e8f0; z-index: 1; }
-        .step-item { position: relative; z-index: 2; text-align: center; width: 100px; }
-        .step-circle { width: 44px; height: 44px; border-radius: 50%; background: #f1f5f9; border: 3px solid #cbd5e1; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px auto; font-weight: 800; font-size: 0.9rem; color: #64748b; }
-        .step-item.active .step-circle { background: #4f46e5; border-color: #312e81; color: white; box-shadow: 0 0 0 4px rgba(79,70,229,0.25); }
+        .stepper { display: flex; justify-content: space-between; position: relative; margin: 2.25rem 0 2.5rem 0; }
+        .stepper::before { content: ''; position: absolute; top: 21px; left: 40px; right: 40px; height: 4px; background: #e2e8f0; z-index: 1; border-radius: 2px; }
+        .step-item { position: relative; z-index: 2; text-align: center; flex: 1; }
+        .step-circle { width: 44px; height: 44px; border-radius: 50%; background: #f1f5f9; border: 3px solid #cbd5e1; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px auto; font-weight: 800; font-size: 0.9rem; color: #64748b; transition: 0.2s; }
+        .step-item.active .step-circle { background: #4f46e5; border-color: #312e81; color: white; box-shadow: 0 0 0 5px rgba(79,70,229,0.22); }
+        .step-item.returned .step-circle { background: #dc2626; border-color: #991b1b; color: white; box-shadow: 0 0 0 5px rgba(220,38,38,0.22); }
         .step-item.completed .step-circle { background: #10b981; border-color: #047857; color: white; }
-        .step-label { font-size: 0.75rem; font-weight: 700; color: #334155; }
-        
-        /* Status Card */
+        .step-label { font-size: 0.75rem; font-weight: 800; color: #1e293b; }
+        .step-sub { font-size: 0.68rem; color: #64748b; margin-top: 2px; }
+
+        /* Status Cards */
         .info-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 2rem; }
         .info-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; }
-        .info-box h5 { font-size: 0.75rem; color: #64748b; text-transform: uppercase; margin-bottom: 4px; }
-        .info-box p { font-size: 1rem; font-weight: 700; color: #1e293b; }
+        .info-box h5 { font-size: 0.72rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+        .info-box p { font-size: 1.05rem; font-weight: 800; color: #1e293b; }
+        .info-sub { font-size: 0.8rem; color: #475569; display: block; margin-top: 4px; }
 
         /* Timeline Table */
-        .timeline-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
-        .timeline-table th { background: #f1f5f9; padding: 10px; font-size: 0.75rem; text-align: left; color: #475569; }
-        .timeline-table td { padding: 12px 10px; font-size: 0.85rem; border-bottom: 1px solid #f1f5f9; }
+        .timeline-table { width: 100%; border-collapse: collapse; margin-top: 0.85rem; }
+        .timeline-table th { background: #f1f5f9; padding: 11px 12px; font-size: 0.75rem; text-align: left; color: #475569; text-transform: uppercase; font-weight: 700; }
+        .timeline-table td { padding: 13px 12px; font-size: 0.85rem; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+
+        @media print {
+            .navbar, .btn-print, .live-badge { display: none !important; }
+            body { background: white !important; }
+            .tracker-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; margin: 0 !important; }
+        }
     </style>
 </head>
 <body>
     {% include 'includes/navbar.html' %}
 
     <main class="main-content">
-        <div class="tracker-card">
+        <div class="tracker-card" id="live-tracker-content">
             
-            <div style="text-align: right; display: flex; align-items: center; gap: 1rem;">
-                <div>
-                    <span class="tracking-badge">{{ document.tracking_number }}</span>
-                    <span style="margin-left: 8px; background: #fef3c7; color: #b45309; font-weight: 700; padding: 4px 10px; border-radius: 6px; font-size: 0.8rem;">{{ document.status }}</span>
+            <!-- Balanced Receipt Header -->
+            <div class="receipt-header">
+                <div class="receipt-left">
+                    <div class="receipt-eyebrow">
+                        <span>Digital Receipt &amp; Tracking</span>
+                        <span class="live-badge"><span class="live-dot"></span> LIVE</span>
+                    </div>
+                    <h2 class="doc-title">{{ document.document_title }}</h2>
+                    <p class="doc-purpose">{{ document.purpose }}</p>
+                    <p class="doc-timestamp">
+                        🕒 Submitted: <strong>{{ document.submitted_at|date:"M d, Y h:i A" }}</strong> ({{ document.submitted_at|timesince }} ago)
+                    </p>
                 </div>
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=75x75&data={{ document.tracking_number }}" 
-                     alt="QR Receipt" style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 3px; background: white;">
+
+                <div class="receipt-right">
+                    <div class="receipt-meta">
+                        <div class="badge-row">
+                            <span class="tracking-badge">{{ document.tracking_number }}</span>
+                            <span class="status-pill {% if document.status == 'Approved' or document.status == 'Released' %}st-approved{% elif document.status == 'Returned' %}st-returned{% elif document.status == 'For Signature' %}st-sign{% else %}st-review{% endif %}">
+                                {{ document.status }}
+                            </span>
+                        </div>
+                        <button type="button" onclick="window.print()" class="btn-print">🖨️ Print Digital Receipt</button>
+                    </div>
+                    <div class="qr-frame">
+                        <img src="{{ document.qr_code_url }}" alt="QR Receipt">
+                        <div class="qr-caption">Scan to Verify</div>
+                    </div>
+                </div>
             </div>
 
             <!-- Visual 5-Stage Stepper -->
             <div class="stepper">
                 {% for s in steps %}
-                    <div class="step-item {% if s.step_order < document.current_step_order %}completed{% elif s.step_order == document.current_step_order %}active{% endif %}">
+                    <div class="step-item {% if document.status == 'Approved' or document.status == 'Released' %}completed{% elif s.step_order < document.current_step_order %}completed{% elif s.step_order == document.current_step_order and document.status == 'Returned' %}returned{% elif s.step_order == document.current_step_order %}active{% endif %}">
                         <div class="step-circle">
-                            {% if s.step_order < document.current_step_order %}✓{% else %}{{ s.step_order }}{% endif %}
+                            {% if document.status == 'Approved' or document.status == 'Released' or s.step_order < document.current_step_order %}✓{% else %}{{ s.step_order }}{% endif %}
                         </div>
                         <div class="step-label">{{ s.office.code }}</div>
+                        <div class="step-sub">{{ s.office.name }}</div>
                     </div>
                 {% endfor %}
             </div>
@@ -62,14 +120,27 @@
             <!-- Current Location & Next Step -->
             <div class="info-panel">
                 <div class="info-box">
-                    <h5>Current Location</h5>
-                    <p>{{ current_step.office.name }}</p>
-                    <span style="font-size: 0.75rem; color: #64748b;">Action: {{ current_step.required_action }}</span>
+                    <h5>📍 Current Location</h5>
+                    {% if document.status == 'Approved' or document.status == 'Released' %}
+                        <p style="color: #047857;">Completed &amp; Ready for Pickup</p>
+                        <span class="info-sub">All 5 university approval stages finished.</span>
+                    {% else %}
+                        <p>{{ current_step.office.name }}</p>
+                        <span class="info-sub">Room: {{ current_step.office.building_location|default:"Main Campus" }} &bull; {{ current_step.required_action }}</span>
+                    {% endif %}
                 </div>
                 <div class="info-box">
-                    <h5>Next Processing Stage</h5>
-                    <p>{% if next_step %}{{ next_step.office.name }}{% else %}Ready for Final Release 🎉{% endif %}</p>
-                    <span style="font-size: 0.75rem; color: #64748b;">Estimated turnaround: ~{{ current_step.expected_duration_days }} business day</span>
+                    <h5>➡️ Next Processing Stage</h5>
+                    {% if document.status == 'Approved' or document.status == 'Released' %}
+                        <p style="color: #047857;">Workflow Closed 🎉</p>
+                        <span class="info-sub">Last updated {{ document.updated_at|timesince }} ago</span>
+                    {% elif document.status == 'Returned' %}
+                        <p style="color: #dc2626;">Awaiting Student Revision</p>
+                        <span class="info-sub">Please revise &amp; resubmit to continue to {{ next_step.office.name|default:"next stage" }}.</span>
+                    {% else %}
+                        <p>{% if next_step %}{{ next_step.office.name }}{% else %}Final Approval &amp; Release 🎉{% endif %}</p>
+                        <span class="info-sub">Expected turnaround: ~{{ current_step.expected_duration_days }} business day(s)</span>
+                    {% endif %}
                 </div>
             </div>
 
@@ -82,7 +153,7 @@
                         <th>Action Taken</th>
                         <th>Time in Stage</th>
                         <th>Remarks / Reason</th>
-                        <th>Timestamp</th>
+                        <th>Timestamp (PHT)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -90,7 +161,7 @@
                         <tr>
                             <td><strong>{{ log.office.code }}</strong></td>
                             <td><span style="color: #4f46e5; font-weight: 600;">{{ log.action_taken }}</span></td>
-                            <td style="color: #0f172a; font-weight: 600;">
+                            <td style="color: #0f172a; font-weight: 600; white-space: nowrap;">
                                 {% if log.duration_hours is not None %}
                                     {% if log.duration_hours == 0 %}&lt; 1 hr{% else %}{{ log.duration_hours }} hr(s){% endif %}
                                 {% else %}
@@ -98,7 +169,10 @@
                                 {% endif %}
                             </td>
                             <td>{{ log.remarks|default:"In processing" }}</td>
-                            <td style="color: #64748b;">{{ log.entered_at|date:"M d, Y h:i A" }}</td>
+                            <td style="color: #475569; white-space: nowrap;">
+                                <div>{{ log.entered_at|date:"M d, Y h:i A" }}</div>
+                                <small style="color: #94a3b8;">{{ log.entered_at|timesince }} ago</small>
+                            </td>
                         </tr>
                     {% empty %}
                         <tr><td colspan="5">No history recorded yet.</td></tr>
@@ -108,5 +182,26 @@
 
         </div>
     </main>
+
+    <!-- Live Real-Time Tracker Sync (Every 5 seconds) -->
+    <script>
+        setInterval(async () => {
+            if (document.hidden) return;
+            try {
+                const response = await fetch(window.location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!response.ok) return;
+                const html = await response.text();
+                const parser = new DOMParser();
+                const newDoc = parser.parseFromString(html, 'text/html');
+                const newContent = newDoc.querySelector('#live-tracker-content');
+                const currentContent = document.querySelector('#live-tracker-content');
+                if (newContent && currentContent && newContent.innerHTML !== currentContent.innerHTML) {
+                    currentContent.innerHTML = newContent.innerHTML;
+                }
+            } catch (err) {
+                console.debug('Tracker live sync skipped:', err);
+            }
+        }, 5000);
+    </script>
 </body>
 </html>

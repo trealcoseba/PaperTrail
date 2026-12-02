@@ -55,6 +55,7 @@
                 {% endif %}
 
                 <a href="{% url 'documents:search' %}">Search</a>
+                <a href="{% url 'documents:scan' %}">📷 Scan QR</a>
 
                 {% if user_role == 'personnel' or user_role == 'admin' %}
                     <a href="{% url 'documents:queue' %}">Office Queue</a>

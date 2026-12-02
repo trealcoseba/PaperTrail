@@ -30,7 +30,10 @@ SECRET_KEY = 'django-insecure-3)xp6vfzvz@fzwl%e4&_z4hly_j-g22#v4#$hnv7%x4v^_8_#k
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = [
+    '*',
+    '192.168.68.53',
+]
 
 
 # Application definition
@@ -112,7 +115,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Asia/Manila'
 
 USE_I18N = True
 

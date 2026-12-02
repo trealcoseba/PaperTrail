@@ -10,6 +10,7 @@ def login_view(request):
         user = authenticate(request, username=username, password=password)
         if user is not None:
             login(request, user)
-            return redirect("home:home")
+            next_url = request.GET.get("next") or request.POST.get("next")
+            return redirect(next_url if next_url else "home:home")
         return render(request, "login/login.html", {"error": "Invalid username or password."})
     return render(request, "login/login.html")
