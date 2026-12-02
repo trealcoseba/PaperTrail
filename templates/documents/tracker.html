@@ -41,7 +41,7 @@
             <div style="text-align: right; display: flex; align-items: center; gap: 1rem;">
                 <div>
                     <span class="tracking-badge">{{ document.tracking_number }}</span>
-                    <div style="font-size: 0.7rem; color: #64748b; margin-top: 6px;">Scan for Physical Verification</div>
+                    <span style="margin-left: 8px; background: #fef3c7; color: #b45309; font-weight: 700; padding: 4px 10px; border-radius: 6px; font-size: 0.8rem;">{{ document.status }}</span>
                 </div>
                 <img src="https://api.qrserver.com/v1/create-qr-code/?size=75x75&data={{ document.tracking_number }}" 
                      alt="QR Receipt" style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 3px; background: white;">
@@ -80,6 +80,7 @@
                     <tr>
                         <th>Office</th>
                         <th>Action Taken</th>
+                        <th>Time in Stage</th>
                         <th>Remarks / Reason</th>
                         <th>Timestamp</th>
                     </tr>
@@ -89,11 +90,18 @@
                         <tr>
                             <td><strong>{{ log.office.code }}</strong></td>
                             <td><span style="color: #4f46e5; font-weight: 600;">{{ log.action_taken }}</span></td>
+                            <td style="color: #0f172a; font-weight: 600;">
+                                {% if log.duration_hours is not None %}
+                                    {% if log.duration_hours == 0 %}&lt; 1 hr{% else %}{{ log.duration_hours }} hr(s){% endif %}
+                                {% else %}
+                                    &mdash;
+                                {% endif %}
+                            </td>
                             <td>{{ log.remarks|default:"In processing" }}</td>
                             <td style="color: #64748b;">{{ log.entered_at|date:"M d, Y h:i A" }}</td>
                         </tr>
                     {% empty %}
-                        <tr><td colspan="4">No history recorded yet.</td></tr>
+                        <tr><td colspan="5">No history recorded yet.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

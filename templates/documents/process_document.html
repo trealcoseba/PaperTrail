@@ -12,7 +12,9 @@
         .form-group { margin-bottom: 1.5rem; }
         .form-group label { display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 6px; }
         textarea { width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 0.9rem; resize: none; }
-        .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .actions-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+        .btn-sign { background: #4f46e5; color: white; padding: 0.85rem; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.9rem; transition: 0.15s; }
+        .btn-sign:hover { background: #4338ca; }
         .btn-approve { background: #16a34a; color: white; padding: 0.85rem; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.95rem; transition: 0.15s; }
         .btn-approve:hover { background: #15803d; }
         .btn-return { background: #dc2626; color: white; padding: 0.85rem; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.95rem; transition: 0.15s; }
@@ -46,7 +48,10 @@
 
                 <div class="actions-grid">
                     <button type="submit" name="action" value="approve" class="btn-approve">
-                        ✓ Approve & Advance
+                        ✓ Approve &amp; Advance
+                    </button>
+                    <button type="submit" name="action" value="for_signature" class="btn-sign">
+                        ✍️ For Signature
                     </button>
                     <button type="submit" name="action" value="return" class="btn-return">
                         ✕ Return for Revision

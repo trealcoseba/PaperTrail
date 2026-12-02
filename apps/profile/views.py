@@ -43,7 +43,9 @@ def user_management_view(request):
 
         if new_role == "personnel" and target_profile.office:
             pending_docs = DocumentRequest.objects.select_related("template").filter(
-                status__in=["Submitted", "Under Review"]
+                pending_docs = DocumentRequest.objects.select_related("template").filter(
+                    status__in=["Submitted", "Under Review", "For Signature"]
+                )
             )
             for doc in pending_docs:
                 current_step = doc.template.steps.filter(step_order=doc.current_step_order).first()

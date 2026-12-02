@@ -22,7 +22,7 @@ def mark_read_view(request, pk):
     if notif.document:
         profile, _ = Profile.objects.get_or_create(user=request.user)
         # If personnel and document is actively waiting at their office, jump straight to Process Stage
-        if profile.role == "personnel" and profile.office and notif.document.status in ["Submitted", "Under Review"]:
+        if profile.role == "personnel" and profile.office and notif.document.status in ["Submitted", "Under Review", "For Signature"]:
             current_step = notif.document.template.steps.filter(step_order=notif.document.current_step_order).first()
             if current_step and current_step.office_id == profile.office_id:
                 return redirect("documents:process", tracking_number=notif.document.tracking_number)

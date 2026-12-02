@@ -156,18 +156,20 @@ def attach_stage_metadata(docs):
 
 @role_required(['personnel', 'admin'])
 def office_queue_view(request):
-    """Office Staff Dashboard: Strictly filters actionable documents and provides real-time process monitoring."""
+    """Office Staff Dashboard: Strictly filters actionable documents and monitors SLA overdue alerts."""
     profile, _ = Profile.objects.get_or_create(user=request.user)
     is_admin = request.user.is_superuser or profile.role == "admin"
+    now = timezone.now()
 
+    active_statuses = ["Submitted", "Under Review", "For Signature"]
     all_active = DocumentRequest.objects.select_related("template", "student").filter(
-        status__in=["Submitted", "Under Review"]
+        status__in=active_statuses
     ).order_by("-submitted_at")
 
     if is_admin:
         actionable_docs = attach_stage_metadata(all_active)
         history_qs = DocumentRequest.objects.select_related("template", "student").exclude(
-            status__in=["Submitted", "Under Review"]
+            status__in=active_statuses
         ).order_by("-updated_at")
         history_docs = attach_stage_metadata(history_qs)
     else:
@@ -178,6 +180,18 @@ def office_queue_view(request):
                 current_step = doc.template.steps.filter(step_order=doc.current_step_order).first()
                 if current_step and current_step.office_id == profile.office_id:
                     actionable_docs.append(doc)
+                    # Check SLA & automatically notify staff if overdue
+                    sla_days = doc.template.estimated_total_days if doc.template else 5
+                    if (now - doc.submitted_at).days > sla_days:
+                        overdue_title = f"SLA Overdue Alert: {doc.tracking_number} (Stage {doc.current_step_order})"
+                        if not Notification.objects.filter(user=request.user, document=doc, title=overdue_title).exists():
+                            Notification.objects.create(
+                                user=request.user,
+                                document=doc,
+                                title=overdue_title,
+                                message=f"'{doc.document_title}' has exceeded the {sla_days}-day processing period and requires urgent {profile.office.code} action."
+                            )
+
             actionable_docs = attach_stage_metadata(actionable_docs)
 
             handled_ids = DocumentStageLog.objects.filter(
@@ -200,6 +214,140 @@ def office_queue_view(request):
         "completed_count": sum(1 for d in history_docs if d.status in ["Approved", "Released"]),
         "assigned_office": profile.office,
         "is_admin": is_admin,
+    })
+
+
+@role_required(['personnel', 'admin'])
+def process_document_view(request, tracking_number):
+    """Action Screen: Handles Approve, For Signature, and Return for Revision + records stage duration."""
+    doc = get_object_or_404(DocumentRequest, tracking_number=tracking_number)
+    steps = doc.template.steps.all().order_by("step_order")
+    current_step = steps.filter(step_order=doc.current_step_order).first()
+    next_step = steps.filter(step_order=doc.current_step_order + 1).first()
+
+    profile, _ = Profile.objects.get_or_create(user=request.user)
+    is_admin = request.user.is_superuser or profile.role == "admin"
+
+    # Guard 1: Check if the document is awaiting office action
+    if doc.status not in ["Submitted", "Under Review", "For Signature"]:
+        return render(request, "403.html", {
+            "current_role": profile.role,
+            "error_title": "No Action Available",
+            "error_message": f"Document {doc.tracking_number} is currently '{doc.status}' and cannot be processed right now.",
+        }, status=403)
+
+    # Guard 2: Verify office jurisdiction for personnel
+    if not is_admin:
+        if not profile.office or not current_step or current_step.office_id != profile.office_id:
+            assigned_to = current_step.office.name if current_step else "another office"
+            your_office = profile.office.name if profile.office else "Unassigned"
+            return render(request, "403.html", {
+                "current_role": profile.role,
+                "error_title": "Not Assigned to Your Office",
+                "error_message": f"This document is currently at Stage {doc.current_step_order} ({assigned_to}). Your assigned office is '{your_office}'.",
+            }, status=403)
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+        remarks = request.POST.get("remarks", "").strip()
+        target_office = current_step.office if current_step else steps.first().office
+        processed_step_order = doc.current_step_order
+
+        # Calculate exact hours spent in this stage
+        now = timezone.now()
+        last_log = doc.stage_logs.order_by("-entered_at").first()
+        stage_start = last_log.entered_at if last_log else doc.submitted_at
+        duration_hrs = max(0, int((now - stage_start).total_seconds() // 3600))
+
+        if action == "approve":
+            if next_step:
+                doc.current_step_order += 1
+                doc.status = "Under Review"
+                action_text = f"Approved & Forwarded to {next_step.office.code}"
+            else:
+                doc.status = "Released"
+                action_text = "Final Approval & Released"
+
+            doc.save()
+
+            DocumentStageLog.objects.create(
+                document=doc,
+                step_order=processed_step_order,
+                office=target_office,
+                actor=request.user,
+                action_taken=action_text,
+                remarks=remarks if remarks else "Approved without remarks.",
+                entered_at=now,
+                action_at=now,
+                duration_hours=duration_hrs
+            )
+            Notification.objects.create(
+                user=doc.student,
+                document=doc,
+                title=f"Stage Approved: {doc.tracking_number}",
+                message=f"Update on '{doc.document_title}': {action_text}. Remarks: {remarks or 'None'}"
+            )
+            if next_step:
+                notify_office_staff(
+                    next_step.office,
+                    doc,
+                    f"Approval Needed: {doc.tracking_number}",
+                    f"'{doc.document_title}' was approved by {target_office.code} and is now waiting at your office (Stage {doc.current_step_order})."
+                )
+            log_audit_event(request, "STAGE_APPROVED", f"{doc.tracking_number} - {action_text} ({duration_hrs}h)")
+
+        elif action == "for_signature":
+            doc.status = "For Signature"
+            doc.save()
+
+            DocumentStageLog.objects.create(
+                document=doc,
+                step_order=processed_step_order,
+                office=target_office,
+                actor=request.user,
+                action_taken="For Signature",
+                remarks=remarks if remarks else f"Evaluated by {target_office.code} and queued for physical signature.",
+                entered_at=now,
+                action_at=now,
+                duration_hours=duration_hrs
+            )
+            Notification.objects.create(
+                user=doc.student,
+                document=doc,
+                title=f"For Signature: {doc.tracking_number}",
+                message=f"'{doc.document_title}' is now queued For Signature at {target_office.name}."
+            )
+            log_audit_event(request, "MARKED_FOR_SIGNATURE", f"{doc.tracking_number} marked For Signature at {target_office.code}")
+
+        elif action == "return":
+            doc.status = "Returned"
+            doc.save()
+
+            DocumentStageLog.objects.create(
+                document=doc,
+                step_order=processed_step_order,
+                office=target_office,
+                actor=request.user,
+                action_taken="Returned for Revision",
+                remarks=remarks if remarks else "Document returned: Additional requirements needed.",
+                entered_at=now,
+                action_at=now,
+                duration_hours=duration_hrs
+            )
+            Notification.objects.create(
+                user=doc.student,
+                document=doc,
+                title=f"Action Required: {doc.tracking_number} Returned",
+                message=f"'{doc.document_title}' was returned by {target_office.name}. Reason: {remarks or 'Additional requirements needed.'}"
+            )
+            log_audit_event(request, "DOCUMENT_RETURNED", f"{doc.tracking_number} returned. Reason: {remarks}")
+
+        return redirect("documents:track", tracking_number=doc.tracking_number)
+
+    return render(request, "documents/process_document.html", {
+        "document": doc,
+        "current_step": current_step,
+        "next_step": next_step,
     })
 
 
