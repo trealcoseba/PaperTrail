@@ -1,0 +1,140 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}PaperTrail{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/shared/design_system.css' %}">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="{% if dark_mode %}dark-mode{% endif %}">
+    <div class="app-shell">
+        <!-- Deep Maroon University Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <a href="{% url 'home:home' %}" class="brand-mark">
+                    <span class="brand-icon"><i data-lucide="layers" style="width:16px;height:16px;"></i></span>
+                    <span>PaperTrail</span>
+                </a>
+                {% if user_office %}
+                    <span class="mono" style="font-size:0.66rem; font-weight:700; color:var(--gold-bright); background:rgba(245,184,46,0.14); padding:2px 7px; border-radius:999px;">{{ user_office.code }}</span>
+                {% endif %}
+            </div>
+
+            <nav class="sidebar-nav">
+                <div>
+                    <div class="nav-section-label">Workspace</div>
+                    <a href="{% url 'home:home' %}" class="nav-item {% if request.resolver_match.app_name == 'home' %}active{% endif %}">
+                        <span class="nav-item-left"><i data-lucide="layout-dashboard"></i> Dashboard</span>
+                    </a>
+                    {% if user_role == 'student' or user_role == 'admin' %}
+                    <a href="{% url 'documents:create' %}" class="nav-item {% if request.resolver_match.url_name == 'create' %}active{% endif %}">
+                        <span class="nav-item-left"><i data-lucide="file-plus-2"></i> New Request</span>
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'documents:search' %}" class="nav-item {% if request.resolver_match.url_name == 'search' %}active{% endif %}">
+                        <span class="nav-item-left"><i data-lucide="search"></i> Search Records</span>
+                    </a>
+                    <a href="{% url 'documents:scan' %}" class="nav-item {% if request.resolver_match.url_name == 'scan' %}active{% endif %}">
+                        <span class="nav-item-left"><i data-lucide="qr-code"></i> Scan QR Receipt</span>
+                    </a>
+                    <a href="{% url 'notifications:list' %}" class="nav-item {% if request.resolver_match.app_name == 'notifications' %}active{% endif %}">
+                        <span class="nav-item-left"><i data-lucide="bell"></i> Notifications</span>
+                        {% if unread_notif_count > 0 %}<span class="nav-badge">{{ unread_notif_count }}</span>{% endif %}
+                    </a>
+                </div>
+
+                {% if user_role == 'personnel' or user_role == 'admin' %}
+                <div>
+                    <div class="nav-section-label">Office Operations</div>
+                    <a href="{% url 'documents:queue' %}" class="nav-item {% if request.resolver_match.url_name == 'queue' or request.resolver_match.url_name == 'process' %}active{% endif %}">
+                        <span class="nav-item-left"><i data-lucide="inbox"></i> Office Queue</span>
+                    </a>
+                </div>
+                {% endif %}
+
+                {% if user_role == 'admin' %}
+                <div>
+                    <div class="nav-section-label">Administration</div>
+                    <a href="{% url 'workflows:builder' %}" class="nav-item {% if request.resolver_match.app_name == 'workflows' %}active{% endif %}">
+                        <span class="nav-item-left"><i data-lucide="git-branch"></i> Workflows</span>
+                    </a>
+                    <a href="{% url 'offices:directory' %}" class="nav-item {% if request.resolver_match.app_name == 'offices' %}active{% endif %}">
+                        <span class="nav-item-left"><i data-lucide="building-2"></i> Campus Offices</span>
+                    </a>
+                    <a href="{% url 'profile:user_management' %}" class="nav-item {% if request.resolver_match.url_name == 'user_management' %}active{% endif %}">
+                        <span class="nav-item-left"><i data-lucide="users"></i> User Roles</span>
+                    </a>
+                    <a href="{% url 'audit_logs:list' %}" class="nav-item {% if request.resolver_match.app_name == 'audit_logs' %}active{% endif %}">
+                        <span class="nav-item-left"><i data-lucide="shield-check"></i> Audit Trail</span>
+                    </a>
+                    <a href="{% url 'documents:join_report' %}" class="nav-item {% if request.resolver_match.url_name == 'join_report' %}active{% endif %}">
+                        <span class="nav-item-left"><i data-lucide="table-2"></i> Activity Report</span>
+                    </a>
+                    <a href="{% url 'documents:subquery_report' %}" class="nav-item {% if request.resolver_match.url_name == 'subquery_report' %}active{% endif %}">
+                        <span class="nav-item-left"><i data-lucide="user-check"></i> Active Requesters</span>
+                    </a>
+                </div>
+                {% endif %}
+
+                <div>
+                    <div class="nav-section-label">Account</div>
+                    <a href="{% url 'profile:profile' %}" class="nav-item {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+                        <span class="nav-item-left"><i data-lucide="user"></i> Profile</span>
+                    </a>
+                    <a href="{% url 'user_settings:settings' %}" class="nav-item {% if request.resolver_match.app_name == 'user_settings' %}active{% endif %}">
+                        <span class="nav-item-left"><i data-lucide="sliders-horizontal"></i> Settings</span>
+                    </a>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-chip">
+                    <div class="user-avatar">{{ user.username|slice:":2"|upper }}</div>
+                    <div class="user-meta">
+                        <div class="user-name">{{ user.first_name|default:user.username }} {{ user.last_name }}</div>
+                        <div class="user-role">{{ user_role }}</div>
+                    </div>
+                </div>
+                <a href="{% url 'home:logout' %}" class="btn-icon-logout" title="Sign out">
+                    <i data-lucide="log-out" style="width:16px;height:16px;"></i>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Column -->
+        <div class="main-wrapper">
+            <header class="topbar">
+                <div class="topbar-title">
+                    {% block page_breadcrumb %}Workspace{% endblock %}
+                </div>
+                <div class="topbar-actions">
+                    <a href="{% url 'notifications:list' %}" class="btn btn-secondary btn-sm" title="Notifications">
+                        <i data-lucide="bell"></i>
+                        {% if unread_notif_count > 0 %}<span class="mono" style="color:var(--accent); font-weight:700;">{{ unread_notif_count }}</span>{% endif %}
+                    </a>
+                    <a href="{% url 'documents:scan' %}" class="btn btn-secondary btn-sm">
+                        <i data-lucide="scan-line"></i> Scan QR
+                    </a>
+                    {% if user_role == 'student' or user_role == 'admin' %}
+                    <a href="{% url 'documents:create' %}" class="btn btn-primary btn-sm">
+                        <i data-lucide="plus"></i> New Request
+                    </a>
+                    {% endif %}
+                </div>
+            </header>
+
+            <main class="content-area">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

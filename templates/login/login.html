@@ -4,39 +4,85 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PaperTrail - Sign In</title>
-    <link rel="stylesheet" href="{% static 'css/login/login.css' %}">
+    <title>Sign In — PaperTrail</title>
+    <link rel="stylesheet" href="{% static 'css/shared/design_system.css' %}">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .auth-layout { min-height: 100vh; display: grid; grid-template-columns: 1.05fr 1fr; }
+        .auth-brand-side {
+            background: linear-gradient(155deg, #4a0b16 0%, #2a050b 100%);
+            color: #fafafa;
+            padding: 3.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background-image: radial-gradient(rgba(245, 184, 46, 0.12) 1px, transparent 1px), linear-gradient(155deg, #4a0b16 0%, #2a050b 100%);
+            background-size: 24px 24px, 100% 100%;
+            border-right: 3px solid #f5b82e;
+        }
+        .auth-form-side { display: flex; align-items: center; justify-content: center; padding: 2.5rem; background: var(--bg-surface); }
+        .auth-box { width: 100%; max-width: 380px; }
+        .auth-quote { max-width: 440px; }
+        .auth-quote h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; margin-bottom: 1rem; }
+        .auth-quote p { color: #a1a1aa; font-size: 0.95rem; line-height: 1.6; }
+        .auth-stat-row { display: flex; gap: 2rem; margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid rgba(255, 255, 255, 0.15); }
+        .auth-stat h4 { font-size: 1.25rem; font-weight: 700; color: #f5b82e; }
+        .auth-stat span { font-size: 0.78rem; color: rgba(255, 241, 243, 0.75); }
+        @media (max-width: 860px) { .auth-layout { grid-template-columns: 1fr; } .auth-brand-side { display: none; } }
+    </style>
 </head>
 <body>
-    {% include 'includes/navbar.html' %}
-
-    <main class="main-content">
-        <div class="card">
-            <div class="card-header">
-                <h2>Sign in to PaperTrail</h2>
-                <p>Track your university documents seamlessly</p>
+    <div class="auth-layout">
+        <div class="auth-brand-side">
+            <div class="brand-mark" style="color: #fafafa;">
+                <span class="brand-icon" style="background: #f5b82e; color: #36070f;"><i data-lucide="layers" style="width:15px;height:15px;"></i></span>
+                <span>PaperTrail</span>
             </div>
 
-            {% if error %}<div class="alert-error">{{ error }}</div>{% endif %}
-
-            <form method="post">
-                {% csrf_token %}
-                <div class="form-group">
-                    <label>Username</label>
-                    <input type="text" name="username" required>
+            <div class="auth-quote">
+                <h1>Transparent routing for university paperwork.</h1>
+                <p>Track clearances, endorsements, and administrative approvals in real time—without walking across campus for status updates.</p>
+                <div class="auth-stat-row">
+                    <div class="auth-stat"><h4>5+ Stages</h4><span>Sequential routing</span></div>
+                    <div class="auth-stat"><h4>QR Receipts</h4><span>Instant verification</span></div>
+                    <div class="auth-stat"><h4>Full Audit</h4><span>Timestamped SLA logs</span></div>
                 </div>
-                <div class="form-group">
-                    <label>Password</label>
-                    <input type="password" name="password" required>
-                </div>
-                <button type="submit" class="btn-primary">Sign In</button>
-            </form>
+            </div>
 
-            <div class="footer-text">
-                Don't have an account? <a href="{% url 'register:register' %}">Register here</a>
+            <div style="font-size: 0.78rem; color: #71717a;">University Document Tracking System</div>
+        </div>
+
+        <div class="auth-form-side">
+            <div class="auth-box">
+                <h2 style="font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em;">Sign in to your account</h2>
+                <p style="font-size: 0.875rem; color: var(--text-secondary); margin: 4px 0 1.75rem 0;">Enter your university credentials to continue</p>
+
+                {% if error %}
+                    <div class="banner banner-danger">
+                        <i data-lucide="alert-circle" style="width:16px;height:16px;flex-shrink:0;"></i>
+                        <span>{{ error }}</span>
+                    </div>
+                {% endif %}
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="field">
+                        <label>ID Number</label>
+                        <input type="text" name="username" class="input mono" placeholder="xx-xxxx-xxx or xxxx-xxxxx" required autofocus>
+                    </div>
+                    <div class="field">
+                        <label>Password</label>
+                        <input type="password" name="password" class="input" placeholder="••••••••" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.65rem; margin-top: 0.5rem;">Sign In</button>
+                </form>
+
+                <p style="text-align: center; font-size: 0.84rem; color: var(--text-secondary); margin-top: 1.5rem;">
+                    New to PaperTrail? <a href="{% url 'register:register' %}" style="color: var(--accent); font-weight: 600; text-decoration: none;">Create an account</a>
+                </p>
             </div>
         </div>
-    </main>
-    <script src="{% static 'js/login/login.js' %}"></script>
+    </div>
+    <script>lucide.createIcons();</script>
 </body>
 </html>

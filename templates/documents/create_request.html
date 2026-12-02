@@ -1,57 +1,44 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PaperTrail - New Document Request</title>
-    <link rel="stylesheet" href="{% static 'css/home/home.css' %}">
-    <style>
-        .form-card { background: white; max-width: 600px; width: 100%; padding: 2.5rem; border-radius: 16px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; margin: 2rem auto; }
-        .form-group { margin-bottom: 1.25rem; }
-        .form-group label { display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 6px; }
-        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; font-family: inherit; }
-        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #4f46e5; outline: none; }
-        .btn-submit { width: 100%; background: #4f46e5; color: white; padding: 0.8rem; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; transition: 0.15s; }
-        .btn-submit:hover { background: #4338ca; }
-    </style>
-</head>
-<body>
-    <nav class="navbar">
-        {% include 'includes/navbar.html' %}
+{% extends 'layouts/app.html' %}
 
-    <main class="main-content">
-        <div class="form-card">
-            <div style="text-align: center; margin-bottom: 1.5rem;">
-                <span style="font-size: 2.5rem;">📝</span>
-                <h2 style="font-size: 1.5rem; font-weight: 800; color: #1e293b; margin-top: 0.5rem;">Submit New Document</h2>
-                <p style="font-size: 0.85rem; color: #64748b;">Initiate a multi-stage university tracking workflow</p>
-            </div>
+{% block title %}New Request — PaperTrail{% endblock %}
+{% block page_breadcrumb %}Documents / New Request{% endblock %}
 
-            <form method="post">
-                {% csrf_token %}
-                <div class="form-group">
-                    <label>Select Document Processing Workflow</label>
-                    <select name="template_id" required>
-                        {% for t in templates %}
-                            <option value="{{ t.id }}">{{ t.title }} (~{{ t.estimated_total_days }} days SLA)</option>
-                        {% endfor %}
-                    </select>
-                </div>
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Submit Document Request</h1>
+        <p>Select a workflow and enter document details to generate a tracking ID and QR receipt.</p>
+    </div>
+</div>
 
-                <div class="form-group">
-                    <label>Document Title</label>
-                    <input type="text" name="document_title" placeholder="e.g., Cross-Enrollment Endorsement Form" required>
-                </div>
-
-                <div class="form-group">
-                    <label>Purpose of Request</label>
-                    <textarea name="purpose" rows="3" placeholder="Provide background or justification for this document submission..." required></textarea>
-                </div>
-
-                <button type="submit" class="btn-submit">Generate Tracking ID & Submit</button>
-            </form>
+<div class="surface surface-pad" style="max-width: 640px;">
+    <form method="post">
+        {% csrf_token %}
+        <div class="field">
+            <label>Processing Workflow</label>
+            <select name="template_id" class="select" required>
+                {% for t in templates %}
+                    <option value="{{ t.id }}">{{ t.title }} (~{{ t.estimated_total_days }} days SLA)</option>
+                {% endfor %}
+            </select>
         </div>
-    </main>
-</body>
-</html>
+
+        <div class="field">
+            <label>Document Title</label>
+            <input type="text" name="document_title" class="input" placeholder="e.g. Cross-Enrollment Endorsement Form" required>
+        </div>
+
+        <div class="field">
+            <label>Purpose of Request</label>
+            <textarea name="purpose" rows="4" class="textarea" placeholder="Provide brief justification or details for office reviewers..." required></textarea>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem;">
+            <button type="submit" class="btn btn-primary">
+                <i data-lucide="qr-code"></i> Generate Tracking ID &amp; Submit
+            </button>
+            <a href="{% url 'home:home' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,87 +1,83 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PaperTrail - Document Search</title>
-    <link rel="stylesheet" href="{% static 'css/documents/search.css' %}">
-</head>
-<body>
-    {% include 'includes/navbar.html' %}
+{% extends 'layouts/app.html' %}
 
-    <main class="main-content">
-        <div class="search-container">
-            <div class="page-header">
-                <h2>🔍 Document Search & Archive</h2>
-                <p>Locate requests by Tracking Number, Title, Requester, or Processing Status</p>
-            </div>
+{% block title %}Search Records — PaperTrail{% endblock %}
+{% block page_breadcrumb %}Documents / Search Records{% endblock %}
 
-            <!-- Search & Filter Form -->
-            <form method="get" action="{% url 'documents:search' %}" class="search-bar">
-                <input type="text" name="q" value="{{ query }}" placeholder="Search tracking # (e.g. PT-2026-), document title, or username..." class="search-input">
-                
-                <select name="status" class="status-select">
-                    <option value="">All Statuses</option>
-                    <option value="Submitted" {% if status_filter == 'Submitted' %}selected{% endif %}>Submitted</option>
-                    <option value="Under Review" {% if status_filter == 'Under Review' %}selected{% endif %}>Under Review</option>
-                    <option value="Returned" {% if status_filter == 'Returned' %}selected{% endif %}>Returned for Revision</option>
-                    <option value="Approved" {% if status_filter == 'Approved' %}selected{% endif %}>Approved</option>
-                    <option value="Released" {% if status_filter == 'Released' %}selected{% endif %}>Released</option>
-                    <option value="For Signature" {% if status_filter == 'For Signature' %}selected{% endif %}>For Signature</option>
-                </select>
+{% block extra_head %}
+<style>
+    .filter-bar { display: flex; gap: 0.75rem; flex-wrap: wrap; padding: 1.15rem 1.25rem; border-bottom: 1px solid var(--border-subtle); background: var(--bg-canvas); }
+</style>
+{% endblock %}
 
-                <button type="submit" class="btn-search">Search</button>
-                {% if query or status_filter %}
-                    <a href="{% url 'documents:search' %}" class="btn-reset">Reset</a>
-                {% endif %}
-            </form>
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Document Search &amp; Archive</h1>
+        <p>Locate requests across campus workflows by tracking number, title, requester, or status.</p>
+    </div>
+    <span class="pill pill-neutral">{{ result_count }} matching record{{ result_count|pluralize }}</span>
+</div>
 
-            <div class="results-meta">
-                Showing {{ result_count }} matching document{{ result_count|pluralize }}
-            </div>
+<div class="surface">
+    <form method="get" action="{% url 'documents:search' %}" class="filter-bar">
+        <input type="text" name="q" value="{{ query }}" class="input" style="flex: 2; min-width: 240px;" placeholder="Search tracking #, title, or ID number...">
+        <select name="status" class="select" style="flex: 1; min-width: 170px;">
+            <option value="">All Statuses</option>
+            <option value="Submitted" {% if status_filter == 'Submitted' %}selected{% endif %}>Submitted</option>
+            <option value="Under Review" {% if status_filter == 'Under Review' %}selected{% endif %}>Under Review</option>
+            <option value="For Signature" {% if status_filter == 'For Signature' %}selected{% endif %}>For Signature</option>
+            <option value="Returned" {% if status_filter == 'Returned' %}selected{% endif %}>Returned for Revision</option>
+            <option value="Approved" {% if status_filter == 'Approved' %}selected{% endif %}>Approved</option>
+            <option value="Released" {% if status_filter == 'Released' %}selected{% endif %}>Released</option>
+        </select>
+        <button type="submit" class="btn btn-primary"><i data-lucide="search"></i> Search</button>
+        {% if query or status_filter %}
+            <a href="{% url 'documents:search' %}" class="btn btn-secondary">Reset</a>
+        {% endif %}
+    </form>
 
-            <!-- Results Table -->
-            <table class="table-results">
-                <thead>
-                    <tr>
-                        <th>Tracking No.</th>
-                        <th>Document Title</th>
-                        <th>Requester</th>
-                        <th>Stage</th>
-                        <th>Status</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for doc in results %}
-                        <tr>
-                            <td><span class="badge-id">{{ doc.tracking_number }}</span></td>
-                            <td>
-                                <strong style="color: #0f172a;">{{ doc.document_title }}</strong>
-                                <div style="font-size: 0.75rem; color: #64748b;">{{ doc.submitted_at|date:"M d, Y" }}</div>
-                            </td>
-                            <td>{{ doc.student.username }}</td>
-                            <td>Stage {{ doc.current_step_order }} / 5</td>
-                            <td>
-                                <span class="badge-status {% if doc.status == 'Returned' %}st-returned{% elif doc.status == 'Released' or doc.status == 'Approved' %}st-approved{% else %}st-review{% endif %}">
-                                    {{ doc.status }}
-                                </span>
-                            </td>
-                            <td>
-                                <a href="{% url 'documents:track' doc.tracking_number %}" class="btn-track">Track →</a>
-                            </td>
-                        </tr>
-                    {% empty %}
-                        <tr>
-                            <td colspan="6" style="text-align: center; padding: 2.5rem; color: #64748b;">
-                                No matching documents found for your search criteria.
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </main>
-</body>
-</html>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Tracking No.</th>
+                    <th>Document Title</th>
+                    <th>Requester</th>
+                    <th>Stage</th>
+                    <th>Status</th>
+                    <th style="text-align: right;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for doc in results %}
+                <tr>
+                    <td><span class="mono" style="font-weight: 600; color: var(--accent);">{{ doc.tracking_number }}</span></td>
+                    <td>
+                        <div style="font-weight: 600;">{{ doc.document_title }}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">{{ doc.submitted_at|date:"M d, Y" }}</div>
+                    </td>
+                    <td>{{ doc.student.username }}</td>
+                    <td>Stage {{ doc.current_step_order }} / 5</td>
+                    <td>
+                        {% if doc.status == 'Approved' or doc.status == 'Released' %}
+                            <span class="pill pill-success"><span class="pill-dot"></span> {{ doc.status }}</span>
+                        {% elif doc.status == 'Returned' %}
+                            <span class="pill pill-danger"><span class="pill-dot"></span> {{ doc.status }}</span>
+                        {% elif doc.status == 'For Signature' %}
+                            <span class="pill pill-accent"><span class="pill-dot"></span> {{ doc.status }}</span>
+                        {% else %}
+                            <span class="pill pill-warning"><span class="pill-dot"></span> {{ doc.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align: right;">
+                        <a href="{% url 'documents:track' doc.tracking_number %}" class="btn btn-secondary btn-sm">Track</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">No matching documents found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

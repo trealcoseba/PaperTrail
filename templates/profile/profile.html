@@ -1,45 +1,45 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PaperTrail - User Profile</title>
-    <link rel="stylesheet" href="{% static 'css/profile/profile.css' %}">
-</head>
-<body>
-    {% include 'includes/navbar.html' %}
+{% extends 'layouts/app.html' %}
 
-    <main class="main-content">
-        <div class="card">
-            <div class="header-row">
-                <div class="avatar-badge">👤</div>
-                <div>
-                    <h2>User Profile</h2>
-                    <p>Manage your university student profile</p>
-                </div>
+{% block title %}Profile — PaperTrail{% endblock %}
+{% block page_breadcrumb %}Account / Profile{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Account Profile</h1>
+        <p>Manage your personal information and inspect your assigned system role.</p>
+    </div>
+</div>
+
+<div class="surface surface-pad" style="max-width: 560px;">
+    {% if success %}<div class="banner banner-success">{{ success }}</div>{% endif %}
+
+    <div style="display: flex; align-items: center; gap: 1rem; padding-bottom: 1.25rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-subtle);">
+        <div class="user-avatar" style="width: 48px; height: 48px; font-size: 1rem;">{{ user.username|slice:":2"|upper }}</div>
+        <div>
+            <div style="font-weight: 700; font-size: 1.05rem;">{{ profile.full_name|default:user.username }}</div>
+            <div style="display: flex; align-items: center; gap: 6px; margin-top: 3px;">
+                <span class="pill pill-accent" style="text-transform: uppercase;">{{ user_role }}</span>
+                {% if user_office %}<span class="pill pill-neutral mono">{{ user_office.code }}</span>{% endif %}
             </div>
-
-            {% if success %}<div class="alert-success">{{ success }}</div>{% endif %}
-
-            <form method="post">
-                {% csrf_token %}
-                <div class="form-group">
-                    <label>Username</label>
-                    <input type="text" value="{{ user.username }}" disabled>
-                </div>
-                <div class="form-group">
-                    <label>Full Name</label>
-                    <input type="text" name="full_name" value="{{ profile.full_name }}" required>
-                </div>
-                <div class="form-group">
-                    <label>Bio / Department</label>
-                    <textarea name="bio" rows="3">{{ profile.bio }}</textarea>
-                </div>
-                <button type="submit" class="btn-primary">Save Profile</button>
-            </form>
         </div>
-    </main>
-    <script src="{% static 'js/profile/profile.js' %}"></script>
-</body>
-</html>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="field">
+            <label>ID Number</label>
+            <input type="text" class="input mono" value="{{ user.username }}" disabled>
+        </div>
+        <div class="field">
+            <label>Full Name</label>
+            <input type="text" name="full_name" class="input" value="{{ profile.full_name }}" required>
+        </div>
+        <div class="field">
+            <label>Bio / Department</label>
+            <textarea name="bio" rows="3" class="textarea">{{ profile.bio }}</textarea>
+        </div>
+        <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Save Profile</button>
+    </form>
+</div>
+{% endblock %}

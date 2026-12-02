@@ -1,49 +1,41 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PaperTrail - User Settings</title>
-    <link rel="stylesheet" href="{% static 'css/user_settings/settings.css' %}">
-</head>
-<body>
-    {% include 'includes/navbar.html' %}
+{% extends 'layouts/app.html' %}
 
-    <main class="main-content">
-        <div class="card">
-            <div class="header-row">
-                <div class="avatar-badge">⚙️</div>
-                <div>
-                    <h2>User Settings</h2>
-                    <p>Configure your app preferences</p>
-                </div>
+{% block title %}Settings — PaperTrail{% endblock %}
+{% block page_breadcrumb %}Account / Settings{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Preferences &amp; Settings</h1>
+        <p>Configure your interface theme and notification delivery.</p>
+    </div>
+</div>
+
+<div class="surface surface-pad" style="max-width: 560px;">
+    {% if success %}<div class="banner banner-success">{{ success }}</div>{% endif %}
+
+    <form method="post" style="display: flex; flex-direction: column; gap: 0.85rem;">
+        {% csrf_token %}
+
+        <label style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 1rem; border: 1px solid var(--border-subtle); border-radius: 9px; background: var(--bg-subtle); cursor: pointer;">
+            <input type="checkbox" name="dark_mode" {% if settings.dark_mode %}checked{% endif %} style="margin-top: 3px; accent-color: var(--accent);">
+            <div>
+                <div style="font-weight: 600; font-size: 0.9rem;">Dark Mode</div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary);">Switch the PaperTrail workspace to a low-glare dark interface.</div>
             </div>
+        </label>
 
-            {% if success %}<div class="alert-success">{{ success }}</div>{% endif %}
+        <label style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 1rem; border: 1px solid var(--border-subtle); border-radius: 9px; background: var(--bg-subtle); cursor: pointer;">
+            <input type="checkbox" name="email_notifications" {% if settings.email_notifications %}checked{% endif %} style="margin-top: 3px; accent-color: var(--accent);">
+            <div>
+                <div style="font-weight: 600; font-size: 0.9rem;">Status Alert Notifications</div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary);">Receive notifications when documents change stages or exceed SLA.</div>
+            </div>
+        </label>
 
-            <form method="post">
-                {% csrf_token %}
-                <label class="setting-option">
-                    <input type="checkbox" name="dark_mode" {% if settings.dark_mode %}checked{% endif %}>
-                    <div>
-                        <div class="option-title">Enable Dark Mode</div>
-                        <div class="option-desc">Adjust the interface to reduce eye strain</div>
-                    </div>
-                </label>
-
-                <label class="setting-option">
-                    <input type="checkbox" name="email_notifications" {% if settings.email_notifications %}checked{% endif %}>
-                    <div>
-                        <div class="option-title">Email Notifications</div>
-                        <div class="option-desc">Receive alert when documents change status</div>
-                    </div>
-                </label>
-
-                <button type="submit" class="btn-primary">Save Preferences</button>
-            </form>
+        <div>
+            <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem;"><i data-lucide="save"></i> Save Preferences</button>
         </div>
-    </main>
-    <script src="{% static 'js/user_settings/settings.js' %}"></script>
-</body>
-</html>
+    </form>
+</div>
+{% endblock %}

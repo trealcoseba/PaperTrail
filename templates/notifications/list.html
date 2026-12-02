@@ -1,53 +1,52 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PaperTrail - Notifications</title>
-    <link rel="stylesheet" href="{% static 'css/notifications/notifications.css' %}">
-</head>
-<body>
-    {% include 'includes/navbar.html' %}
+{% extends 'layouts/app.html' %}
 
-    <main class="main-content">
-        <div class="notif-container">
-            <div class="header-bar">
-                <div class="header-title">
-                    <h2>🔔 Notifications</h2>
-                    {% if unread_count > 0 %}
-                        <span class="unread-pill">{{ unread_count }} Unread</span>
-                    {% endif %}
-                </div>
-                {% if unread_count > 0 %}
-                    <a href="{% url 'notifications:mark_all_read' %}" class="btn-mark-all">✓ Mark All as Read</a>
-                {% endif %}
-            </div>
+{% block title %}Notifications — PaperTrail{% endblock %}
+{% block page_breadcrumb %}Workspace / Notifications{% endblock %}
 
-            <div class="notif-list">
-                {% for n in notifications %}
-                    <div class="notif-item {% if not n.is_read %}unread{% else %}read{% endif %}">
-                        <div>
-                            <div class="notif-title">
-                                {% if not n.is_read %}<span class="dot-unread"></span>{% endif %}
-                                {{ n.title }}
-                            </div>
-                            <p class="notif-msg">{{ n.message }}</p>
-                            <span class="notif-time">{{ n.created_at|date:"M d, Y h:i A" }}</span>
-                        </div>
-                        <a href="{% url 'notifications:mark_read' n.id %}" class="btn-view">
-                            {% if n.document %}Track Document →{% else %}Mark Read{% endif %}
-                        </a>
-                    </div>
-                {% empty %}
-                    <div class="empty-state">
-                        <span style="font-size: 2.5rem;">📭</span>
-                        <h3 style="margin-top: 0.5rem; color: #1e293b;">No notifications yet</h3>
-                        <p style="font-size: 0.85rem; margin-top: 4px;">Alerts will appear here when offices review, approve, or return your documents.</p>
-                    </div>
-                {% endfor %}
+{% block extra_head %}
+<style>
+    .notif-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.15rem 1.25rem; border-bottom: 1px solid var(--border-subtle); }
+    .notif-row:last-child { border-bottom: none; }
+    .notif-row.unread { background: var(--accent-soft); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Notifications</h1>
+        <p>Automated updates for status changes, pending approvals, and SLA alerts.</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 0.65rem;">
+        {% if unread_count > 0 %}
+            <span class="pill pill-accent">{{ unread_count }} Unread</span>
+            <a href="{% url 'notifications:mark_all_read' %}" class="btn btn-secondary btn-sm">
+                <i data-lucide="check-check"></i> Mark all read
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="surface">
+    {% for n in notifications %}
+    <div class="notif-row {% if not n.is_read %}unread{% endif %}">
+        <div>
+            <div style="display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem;">
+                {% if not n.is_read %}<span style="width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: inline-block;"></span>{% endif %}
+                <span>{{ n.title }}</span>
             </div>
+            <p style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 3px;">{{ n.message }}</p>
+            <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 5px;">{{ n.created_at|date:"M d, Y h:i A" }} ({{ n.created_at|timesince }} ago)</div>
         </div>
-    </main>
-</body>
-</html>
+        <a href="{% url 'notifications:mark_read' n.id %}" class="btn {% if not n.is_read %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">
+            {% if n.document %}Open{% else %}Mark Read{% endif %}
+        </a>
+    </div>
+    {% empty %}
+    <div style="text-align: center; padding: 3rem; color: var(--text-muted);">
+        <i data-lucide="inbox" style="width: 28px; height: 28px; margin-bottom: 0.5rem;"></i>
+        <div>You are all caught up. No notifications yet.</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

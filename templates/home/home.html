@@ -1,152 +1,278 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PaperTrail - Home Dashboard</title>
-    <link rel="stylesheet" href="{% static 'css/home/home.css' %}">
-    <style>
-        .card-wide { max-width: 880px !important; }
-        .doc-list { margin-top: 2rem; text-align: left; }
-        .doc-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 1rem;
-            flex-wrap: wrap;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 1.25rem;
-            margin-bottom: 0.85rem;
-            transition: 0.15s;
-        }
-        .doc-item:hover { border-color: #cbd5e1; box-shadow: 0 4px 12px -2px rgba(0,0,0,0.05); }
-        .doc-info { flex: 1; min-width: 240px; }
-        .doc-meta {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 6px;
-        }
-        .doc-actions {
-            display: flex;
-            align-items: center;
-            gap: 0.6rem;
-            flex-shrink: 0;
-        }
-        .badge { font-size: 0.75rem; font-weight: 700; padding: 5px 10px; border-radius: 6px; white-space: nowrap; }
-        .badge-pending { background: #fef3c7; color: #b45309; }
-        .badge-approved { background: #dcfce7; color: #15803d; }
-        .badge-returned { background: #fee2e2; color: #991b1b; }
-        .badge-overdue {
-            background: #fef2f2;
-            color: #b91c1c;
-            border: 1px solid #fecaca;
-            font-size: 0.72rem;
-            padding: 3px 10px;
-            border-radius: 999px;
-            font-weight: 700;
-            white-space: nowrap;
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
-        .badge-ontrack {
-            background: #f0fdf4;
-            color: #15803d;
-            border: 1px solid #bbf7d0;
-            font-size: 0.72rem;
-            padding: 3px 10px;
-            border-radius: 999px;
-            font-weight: 700;
-            white-space: nowrap;
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
-        .btn-track { background: #4f46e5; color: white; padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
-        .btn-track:hover { background: #4338ca; }
-        .btn-revise { background: #dc2626; color: white; padding: 0.5rem 0.9rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
-        .btn-revise:hover { background: #b91c1c; }
-        .btn-new-main { display: inline-block; background: #4f46e5; color: white; padding: 0.7rem 1.4rem; border-radius: 8px; font-weight: 700; text-decoration: none; margin-top: 1rem; }
-    </style>
-</head>
-<body>
-    {% include 'includes/navbar.html' %}
+{% extends 'layouts/app.html' %}
 
-    <main class="main-content">
-        <div class="card-wide">
-            <div class="icon-badge">{% if user_role == 'personnel' %}🏢{% elif user_role == 'admin' %}🛡️{% else %}🏛️{% endif %}</div>
-            
-            {% if user_role == 'personnel' %}
-                <h1 class="title">STAFF PORTAL</h1>
-                <p class="subtitle">
-                    Welcome, <strong>{{ user.first_name }} {{ user.last_name }}</strong>
-                    {% if user_office %} &bull; {{ user_office.name }} ({{ user_office.code }}){% endif %}
-                </p>
-                <a href="{% url 'documents:queue' %}" class="btn-new-main">⚡ Open My Office Queue →</a>
-            {% else %}
-                <h1 class="title">STUDENT DASHBOARD</h1>
-                <p class="subtitle">
-                    Welcome back, <strong>{{ user.first_name }} {{ user.last_name }}</strong> ({{ user.username }})
-                </p>
-                <a href="{% url 'documents:create' %}" class="btn-new-main">+ Submit New Document Request</a>
-            {% endif %}
+{% block title %}Dashboard — PaperTrail{% endblock %}
+{% block page_breadcrumb %}Workspace / Overview{% endblock %}
 
-            <!-- Quick Metrics -->
-            <div class="grid-features" style="margin-top: 2rem;">
-                <div class="feature-box">
-                    <h4>📊 Total Requests</h4>
-                    <p style="font-size: 1.5rem; font-weight: 800; color: #4f46e5; margin-top: 6px;">{{ total_docs }}</p>
-                </div>
-                <div class="feature-box">
-                    <h4>⏱️ Active Tracking</h4>
-                    <p style="font-size: 1.5rem; font-weight: 800; color: #f59e0b; margin-top: 6px;">{{ active_docs }}</p>
-                </div>
-                <div class="feature-box">
-                    <h4>🏢 Connected Offices</h4>
-                    <p style="font-size: 1.5rem; font-weight: 800; color: #10b981; margin-top: 6px;">5 Stages</p>
-                </div>
-            </div>
+{% block content %}
+<div class="page-head">
+    <div>
+        {% if user_role == 'personnel' %}
+            <h1>Office Staff Portal</h1>
+            <p>Welcome back, {{ user.first_name|default:user.username }} {{ user.last_name }} &middot; {% if user_office %}{{ user_office.name }} (<span class="mono">{{ user_office.code }}</span>){% else %}Unassigned Office{% endif %}</p>
+        {% else %}
+            <h1>Document Tracking Dashboard</h1>
+            <p>Welcome back, {{ user.first_name|default:user.username }} {{ user.last_name }}. Click any metric or row to inspect real-time routing.</p>
+        {% endif %}
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+        {% if user_role == 'personnel' %}
+            <a href="{% url 'documents:queue' %}" class="btn btn-primary">
+                <i data-lucide="inbox"></i> Open Office Queue
+            </a>
+        {% else %}
+            <a href="{% url 'documents:create' %}" class="btn btn-primary">
+                <i data-lucide="plus"></i> Submit Document Request
+            </a>
+        {% endif %}
+    </div>
+</div>
 
-            <!-- Active Tracked Documents List -->
-            <div class="doc-list">
-                <h3 style="font-size: 1.1rem; font-weight: 800; color: #1e293b; margin-bottom: 1rem;">Your Active Documents</h3>
-                {% for doc in documents %}
-                    <div class="doc-item">
-                        <div class="doc-info">
-                            <span style="font-size: 0.75rem; font-weight: 700; color: #64748b;">{{ doc.tracking_number }}</span>
-                            <h4 style="font-size: 1rem; font-weight: 800; color: #0f172a; margin-top: 2px;">{{ doc.document_title }}</h4>
-                            <div class="doc-meta">
-                                <span style="font-size: 0.8rem; color: #64748b;">Stage {{ doc.current_step_order }} of 5 &bull; {{ doc.submitted_at|date:"M d, Y" }}</span>
-                                {% if doc.is_overdue %}
-                                    <span class="badge-overdue">⚠️ Overdue ({{ doc.elapsed_days }}d / {{ doc.sla_days }}d SLA)</span>
-                                {% elif doc.status != 'Approved' and doc.status != 'Released' %}
-                                    <span class="badge-ontrack">✓ On Schedule ({{ doc.elapsed_days }}d / {{ doc.sla_days }}d SLA)</span>
-                                {% endif %}
-                            </div>
-                        </div>
-                        <div class="doc-actions">
-                            <span class="badge {% if doc.status == 'Approved' or doc.status == 'Released' %}badge-approved{% elif doc.status == 'Returned' %}badge-returned{% else %}badge-pending{% endif %}">
-                                {{ doc.status }}
-                            </span>
-                            {% if doc.status == 'Returned' %}
-                                <a href="{% url 'documents:revise' doc.tracking_number %}" class="btn-revise">Revise &amp; Resubmit</a>
-                            {% endif %}
-                            <a href="{% url 'documents:track' doc.tracking_number %}" class="btn-track">Track Progress →</a>
-                        </div>
-                    </div>
-                {% empty %}
-                    <div style="text-align: center; padding: 2rem; background: #f8fafc; border-radius: 12px; color: #64748b;">
-                        You have no active documents being tracked. Click <strong>+ Submit New Document Request</strong> above to start!
-                    </div>
-                {% endfor %}
-            </div>
+{% if user_role != 'personnel' %}
+<!-- Interactive Click-to-Filter KPI Cards -->
+<div class="kpi-grid">
+    <div class="kpi-card kpi-maroon interactive is-selected" data-kpi-filter="all" onclick="filterByTab('all', this)">
+        <div class="kpi-label"><span>Total Requests</span><span class="kpi-icon-box"><i data-lucide="files" style="width:15px;height:15px;"></i></span></div>
+        <div class="kpi-value">{{ total_docs }}</div>
+        <div class="kpi-foot">Click to show all documents</div>
+    </div>
+    <div class="kpi-card kpi-gold interactive" data-kpi-filter="active" onclick="filterByTab('active', this)">
+        <div class="kpi-label"><span>Active In Progress</span><span class="kpi-icon-box"><i data-lucide="clock" style="width:15px;height:15px;"></i></span></div>
+        <div class="kpi-value">{{ active_docs }}</div>
+        <div class="kpi-foot">Click to filter pending stages</div>
+    </div>
+    <div class="kpi-card kpi-danger interactive" data-kpi-filter="overdue" onclick="filterByTab('overdue', this)">
+        <div class="kpi-label"><span>SLA Overdue</span><span class="kpi-icon-box"><i data-lucide="alert-triangle" style="width:15px;height:15px;"></i></span></div>
+        <div class="kpi-value" {% if overdue_count > 0 %}style="color:#dc2626;"{% endif %}>{{ overdue_count }}</div>
+        <div class="kpi-foot">Click to isolate overdue requests</div>
+    </div>
+</div>
 
+<div class="surface">
+    <!-- Interactive Filter Toolbar -->
+    <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+        <div class="tab-group" id="dash-tabs">
+            <button type="button" class="tab-btn active" data-tab="all" onclick="filterByTab('all')">All</button>
+            <button type="button" class="tab-btn" data-tab="active" onclick="filterByTab('active')">In Progress</button>
+            <button type="button" class="tab-btn" data-tab="returned" onclick="filterByTab('returned')">Returned</button>
+            <button type="button" class="tab-btn" data-tab="overdue" onclick="filterByTab('overdue')">Overdue</button>
+            <button type="button" class="tab-btn" data-tab="completed" onclick="filterByTab('completed')">Completed</button>
         </div>
-    </main>
-</body>
-</html>
+
+        <div style="position: relative; width: 250px; max-width: 100%;">
+            <input type="text" id="live-dash-search" class="input" placeholder="Quick filter tracking # or title..." oninput="applyDashFilters()" style="padding-left: 2rem; font-size: 0.8rem;">
+            <i data-lucide="search" style="width:14px;height:14px;position:absolute;left:10px;top:10px;color:var(--text-muted);pointer-events:none;"></i>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Tracking ID</th>
+                    <th>Document</th>
+                    <th>Stage Progress</th>
+                    <th>SLA Status</th>
+                    <th>Current Status</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="dash-tbody">
+                {% for doc in documents %}
+                <tr class="doc-row"
+                    data-search="{{ doc.tracking_number|lower }} {{ doc.document_title|lower }}"
+                    data-status="{{ doc.status|lower }}"
+                    data-overdue="{% if doc.is_overdue %}true{% else %}false{% endif %}"
+                    data-tracking="{{ doc.tracking_number }}"
+                    data-title="{{ doc.document_title }}"
+                    data-purpose="{{ doc.purpose|default:'Standard university document submission' }}"
+                    data-date="{{ doc.submitted_at|date:'M d, Y h:i A' }}"
+                    data-step="Stage {{ doc.current_step_order }} of 5"
+                    data-raw-status="{{ doc.status }}"
+                    data-sla="{% if doc.is_overdue %}Overdue ({{ doc.elapsed_days }}d / {{ doc.sla_days }}d SLA){% elif doc.status == 'Approved' or doc.status == 'Released' %}Completed{% else %}On Schedule ({{ doc.elapsed_days }}d / {{ doc.sla_days }}d SLA){% endif %}"
+                    data-track-url="{% url 'documents:track' doc.tracking_number %}"
+                    data-revise-url="{% if doc.status == 'Returned' %}{% url 'documents:revise' doc.tracking_number %}{% endif %}">
+                    <td>
+                        <a href="javascript:void(0)" onclick="openDrawer(this.closest('tr'))" class="mono" style="font-weight: 700; color: var(--accent); text-decoration: none;">
+                            {{ doc.tracking_number }}
+                        </a>
+                    </td>
+                    <td>
+                        <div style="font-weight: 600; cursor: pointer;" onclick="openDrawer(this.closest('tr'))">{{ doc.document_title }}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">{{ doc.submitted_at|date:"M d, Y" }}</div>
+                    </td>
+                    <td>
+                        <div style="font-size: 0.78rem; font-weight: 600;">Stage {{ doc.current_step_order }} / 5</div>
+                        <div class="prog-track">
+                            <div class="prog-fill prog-{{ doc.current_step_order }} {% if doc.status == 'Approved' or doc.status == 'Released' %}is-done{% elif doc.status == 'Returned' %}is-ret{% endif %}"></div>
+                        </div>
+                    </td>
+                    <td>
+                        {% if doc.is_overdue %}
+                            <span class="pill pill-danger"><span class="pill-dot"></span> Overdue ({{ doc.elapsed_days }}d / {{ doc.sla_days }}d)</span>
+                        {% elif doc.status == 'Approved' or doc.status == 'Released' %}
+                            <span class="pill pill-neutral">Completed</span>
+                        {% else %}
+                            <span class="pill pill-success">On Schedule ({{ doc.elapsed_days }}d / {{ doc.sla_days }}d)</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if doc.status == 'Approved' or doc.status == 'Released' %}
+                            <span class="pill pill-success"><span class="pill-dot"></span> {{ doc.status }}</span>
+                        {% elif doc.status == 'Returned' %}
+                            <span class="pill pill-danger"><span class="pill-dot"></span> {{ doc.status }}</span>
+                        {% elif doc.status == 'For Signature' %}
+                            <span class="pill pill-gold"><span class="pill-dot"></span> {{ doc.status }}</span>
+                        {% else %}
+                            <span class="pill pill-warning"><span class="pill-dot"></span> {{ doc.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-right" style="white-space: nowrap;">
+                        <div class="action-group">
+                            <button type="button" onclick="openDrawer(this.closest('tr'))" class="btn btn-secondary btn-sm" title="Quick Preview">
+                                <i data-lucide="eye"></i>
+                            </button>
+                            {% if doc.status == 'Returned' %}
+                                <a href="{% url 'documents:revise' doc.tracking_number %}" class="btn btn-danger btn-sm">Revise</a>
+                            {% endif %}
+                            <a href="{% url 'documents:track' doc.tracking_number %}" class="btn btn-primary btn-sm">Track</a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                        No active documents yet. Submit a new document request to start tracking.
+                    </td>
+                </tr>
+                {% endfor %}
+                <tr id="empty-filter-row" style="display: none;">
+                    <td colspan="6" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                        No documents match the selected filter.
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Slide-Over Quick Preview Drawer -->
+<div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer()"></div>
+<aside class="drawer-panel" id="drawer-panel">
+    <div class="drawer-head">
+        <div>
+            <span class="mono" id="d-tracking" style="font-size: 0.85rem; font-weight: 700; color: var(--accent);"></span>
+            <h3 id="d-title" style="font-size: 1.05rem; font-weight: 700; margin-top: 2px;"></h3>
+        </div>
+        <button type="button" onclick="closeDrawer()" class="btn btn-secondary btn-sm"><i data-lucide="x"></i></button>
+    </div>
+    <div class="drawer-body">
+        <div>
+            <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 700;">Current Status</div>
+            <div id="d-status" style="font-size: 0.95rem; font-weight: 700; margin-top: 3px;"></div>
+        </div>
+        <div>
+            <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 700;">Workflow Progress</div>
+            <div id="d-step" style="font-size: 0.9rem; font-weight: 600; margin-top: 3px;"></div>
+        </div>
+        <div>
+            <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 700;">SLA Processing Monitor</div>
+            <div id="d-sla" style="font-size: 0.9rem; margin-top: 3px;"></div>
+        </div>
+        <div>
+            <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 700;">Submitted Timestamp</div>
+            <div id="d-date" style="font-size: 0.88rem; color: var(--text-secondary); margin-top: 3px;"></div>
+        </div>
+        <div style="background: var(--bg-subtle); padding: 1rem; border-radius: 8px; border: 1px solid var(--border-subtle);">
+            <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 700; margin-bottom: 4px;">Purpose / Notes</div>
+            <p id="d-purpose" style="font-size: 0.86rem; color: var(--text-primary); line-height: 1.5;"></p>
+        </div>
+    </div>
+    <div class="drawer-foot">
+        <a id="d-revise-btn" href="#" class="btn btn-danger" style="flex: 1; display: none;"><i data-lucide="rotate-ccw"></i> Revise &amp; Resubmit</a>
+        <a id="d-track-btn" href="#" class="btn btn-primary" style="flex: 1;"><i data-lucide="arrow-right"></i> Open Full Tracker</a>
+    </div>
+</aside>
+
+{% else %}
+<div class="surface surface-pad" style="display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap;">
+    <div>
+        <h3 style="font-size: 1rem; font-weight: 700;">Office Queue &amp; Stage Processing</h3>
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px;">Review incoming student paperwork assigned to your office or scan a physical QR receipt.</p>
+    </div>
+    <div style="display: flex; gap: 0.65rem;">
+        <a href="{% url 'documents:scan' %}" class="btn btn-secondary"><i data-lucide="qr-code"></i> Scan QR</a>
+        <a href="{% url 'documents:queue' %}" class="btn btn-primary"><i data-lucide="inbox"></i> Go to Queue</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let currentTab = 'all';
+
+    function filterByTab(tab) {
+        currentTab = tab;
+        document.querySelectorAll('#dash-tabs .tab-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+        document.querySelectorAll('[data-kpi-filter]').forEach(card => {
+            card.classList.toggle('is-selected', card.dataset.kpiFilter === tab);
+        });
+        applyDashFilters();
+    }
+
+    function applyDashFilters() {
+        const q = (document.getElementById('live-dash-search')?.value || '').toLowerCase().trim();
+        const rows = document.querySelectorAll('#dash-tbody .doc-row');
+        let visible = 0;
+
+        rows.forEach(row => {
+            const st = row.dataset.status;
+            const overdue = row.dataset.overdue === 'true';
+            const text = row.dataset.search;
+
+            let matchesTab = true;
+            if (currentTab === 'active') matchesTab = (st !== 'approved' && st !== 'released');
+            else if (currentTab === 'returned') matchesTab = (st === 'returned');
+            else if (currentTab === 'overdue') matchesTab = overdue;
+            else if (currentTab === 'completed') matchesTab = (st === 'approved' || st === 'released');
+
+            const matchesQuery = !q || text.includes(q);
+            const show = matchesTab && matchesQuery;
+            row.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+
+        const emptyRow = document.getElementById('empty-filter-row');
+        if (emptyRow) emptyRow.style.display = (rows.length > 0 && visible === 0) ? '' : 'none';
+    }
+
+    function openDrawer(row) {
+        document.getElementById('d-tracking').textContent = row.dataset.tracking;
+        document.getElementById('d-title').textContent = row.dataset.title;
+        document.getElementById('d-status').textContent = row.dataset.rawStatus;
+        document.getElementById('d-step').textContent = row.dataset.step;
+        document.getElementById('d-sla').textContent = row.dataset.sla;
+        document.getElementById('d-date').textContent = row.dataset.date;
+        document.getElementById('d-purpose').textContent = row.dataset.purpose;
+        document.getElementById('d-track-btn').href = row.dataset.trackUrl;
+
+        const revBtn = document.getElementById('d-revise-btn');
+        if (row.dataset.reviseUrl) {
+            revBtn.href = row.dataset.reviseUrl;
+            revBtn.style.display = 'inline-flex';
+        } else {
+            revBtn.style.display = 'none';
+        }
+
+        document.getElementById('drawer-backdrop').classList.add('open');
+        document.getElementById('drawer-panel').classList.add('open');
+    }
+
+    function closeDrawer() {
+        document.getElementById('drawer-backdrop').classList.remove('open');
+        document.getElementById('drawer-panel').classList.remove('open');
+    }
+</script>
+{% endblock %}

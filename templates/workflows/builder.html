@@ -1,103 +1,83 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PaperTrail - Workflow Builder</title>
-    <link rel="stylesheet" href="{% static 'css/home/home.css' %}">
-    <style>
-        .wf-wrap { max-width: 1050px; width: 100%; margin: 2rem auto; display: grid; grid-template-columns: 1fr 1.2fr; gap: 1.5rem; align-items: start; }
-        .panel { background: white; padding: 2rem; border-radius: 16px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
-        .panel h2 { font-size: 1.35rem; font-weight: 800; color: #1e293b; margin-bottom: 4px; }
-        .panel p.sub { font-size: 0.85rem; color: #64748b; margin-bottom: 1.25rem; }
-        .form-group { margin-bottom: 0.9rem; }
-        .form-group label { display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 4px; }
-        .form-group input, .form-group select { width: 100%; padding: 0.55rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.85rem; background: white; }
-        .step-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; background: #f8fafc; padding: 0.65rem; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 0.5rem; }
-        .btn-build { width: 100%; background: #4f46e5; color: white; border: none; padding: 0.8rem; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 0.5rem; }
-        .btn-build:hover { background: #4338ca; }
-        .wf-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; background: #f8fafc; margin-bottom: 1rem; }
-        .step-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 0.75rem; }
-        .step-pill { background: #e0e7ff; color: #3730a3; font-size: 0.72rem; font-weight: 700; padding: 4px 8px; border-radius: 6px; }
-        .arrow { color: #94a3b8; font-weight: 800; font-size: 0.8rem; }
-        .alert-ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; padding: 0.65rem; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1rem; }
-        .alert-err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; padding: 0.65rem; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1rem; }
-    </style>
-</head>
-<body>
-    {% include 'includes/navbar.html' %}
+{% extends 'layouts/app.html' %}
 
-    <main class="main-content">
-        <div class="wf-wrap">
-            <!-- Create Workflow Form -->
-            <div class="panel">
-                <h2>🛠️ 5-Stage Workflow Builder</h2>
-                <p class="sub">Define sequential office approval paths for a document type</p>
+{% block title %}Workflow Builder — PaperTrail{% endblock %}
+{% block page_breadcrumb %}Administration / Workflow Builder{% endblock %}
 
-                {% if success %}<div class="alert-ok">{{ success }}</div>{% endif %}
-                {% if error %}<div class="alert-err">{{ error }}</div>{% endif %}
+{% block extra_head %}
+<style>
+    .wf-grid { display: grid; grid-template-columns: 420px 1fr; gap: 1.5rem; align-items: start; }
+    .step-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.5rem; }
+    .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 0.75rem; }
+    @media (max-width: 960px) { .wf-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
 
-                <form method="post">
-                    {% csrf_token %}
-                    <div class="form-group">
-                        <label>Workflow / Document Type Title</label>
-                        <input type="text" name="title" placeholder="e.g. Org Event Permit, Shifting Form" required>
-                    </div>
-                    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.5rem;">
-                        <div class="form-group">
-                            <label>Description</label>
-                            <input type="text" name="description" placeholder="Short routing notes">
-                        </div>
-                        <div class="form-group">
-                            <label>Target SLA (Days)</label>
-                            <input type="number" name="estimated_total_days" value="5" min="1" required>
-                        </div>
-                    </div>
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Workflow Builder</h1>
+        <p>Define 5-stage sequential approval paths and target SLAs per document type.</p>
+    </div>
+</div>
 
-                    <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin: 0.5rem 0;">Sequential Stages (5 Steps)</label>
+<div class="wf-grid">
+    <div class="surface surface-pad">
+        <h3 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 1rem;">Create 5-Stage Workflow</h3>
+        {% if success %}<div class="banner banner-success">{{ success }}</div>{% endif %}
+        {% if error %}<div class="banner banner-danger">{{ error }}</div>{% endif %}
 
-                    {% for i in "12345" %}
-                    <div class="step-row">
-                        <select name="step{{ i }}_office" required>
-                            <option value="">Stage {{ i }} Office...</option>
-                            {% for off in offices %}
-                                <option value="{{ off.id }}">{{ off.code }} - {{ off.name }}</option>
-                            {% endfor %}
-                        </select>
-                        <input type="text" name="step{{ i }}_action" placeholder="Action (e.g. Review / Sign)" required>
-                    </div>
-                    {% endfor %}
-
-                    <button type="submit" class="btn-build">Create 5-Stage Workflow</button>
-                </form>
+        <form method="post">
+            {% csrf_token %}
+            <div class="field">
+                <label>Document Type / Workflow Title</label>
+                <input type="text" name="title" class="input" placeholder="e.g. Org Event Permit" required>
+            </div>
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.65rem;">
+                <div class="field">
+                    <label>Description</label>
+                    <input type="text" name="description" class="input" placeholder="Routing notes">
+                </div>
+                <div class="field">
+                    <label>SLA (Days)</label>
+                    <input type="number" name="estimated_total_days" class="input" value="5" min="1" required>
+                </div>
             </div>
 
-            <!-- Active Workflows List -->
-            <div class="panel">
-                <h2>📋 Configured Workflow Templates</h2>
-                <p class="sub">Active approval sequences used by student requests</p>
+            <label style="display: block; font-size: 0.78rem; font-weight: 600; margin: 0.5rem 0 0.5rem 0;">Sequential Stages (1 &ndash; 5)</label>
+            {% for i in "12345" %}
+            <div class="step-inputs">
+                <select name="step{{ i }}_office" class="select" required>
+                    <option value="">Stage {{ i }} Office...</option>
+                    {% for off in offices %}
+                        <option value="{{ off.id }}">{{ off.code }} - {{ off.name }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" name="step{{ i }}_action" class="input" placeholder="Required action" required>
+            </div>
+            {% endfor %}
 
-                {% for wf in workflows %}
-                    <div class="wf-card">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <h4 style="font-size: 1rem; font-weight: 800; color: #0f172a;">{{ wf.title }}</h4>
-                            <span style="font-size: 0.75rem; font-weight: 700; color: #10b981; background: #dcfce7; padding: 3px 8px; border-radius: 6px;">SLA: {{ wf.estimated_total_days }} days</span>
-                        </div>
-                        <p style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">{{ wf.description|default:"Standard sequential routing" }}</p>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.75rem;"><i data-lucide="git-branch"></i> Save Workflow</button>
+        </form>
+    </div>
 
-                        <div class="step-chain">
-                            {% for step in wf.steps.all %}
-                                <span class="step-pill">{{ step.step_order }}. {{ step.office.code }}</span>
-                                {% if not forloop.last %}<span class="arrow">→</span>{% endif %}
-                            {% endfor %}
-                        </div>
-                    </div>
-                {% empty %}
-                    <p style="color: #64748b;">No workflows configured yet.</p>
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+        {% for wf in workflows %}
+        <div class="surface surface-pad">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+                <h4 style="font-size: 1rem; font-weight: 700;">{{ wf.title }}</h4>
+                <span class="pill pill-success">SLA: {{ wf.estimated_total_days }}d</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 4px;">{{ wf.description|default:"Standard sequential routing" }}</p>
+            <div class="chain">
+                {% for step in wf.steps.all %}
+                    <span class="pill pill-accent mono">{{ step.step_order }}. {{ step.office.code }}</span>
+                    {% if not forloop.last %}<i data-lucide="chevron-right" style="width:14px;height:14px;color:var(--text-muted);"></i>{% endif %}
                 {% endfor %}
             </div>
         </div>
-    </main>
-</body>
-</html>
+        {% empty %}
+        <div class="surface surface-pad" style="color: var(--text-muted);">No workflows configured yet.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
