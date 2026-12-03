@@ -137,4 +137,4 @@ Visit **`http://127.0.0.1:8000/`** in your browser.
 **Lemuel Vincent Alcoseba**
 * 🎓 **Program:** BS Computer Science
 * 🐙 **GitHub:** [@trealcoseba](https://github.com/trealcoseba)
-* 💼 **Project:** PaperTrail — Final Project
+* 💼 **Project:** PaperTrail
